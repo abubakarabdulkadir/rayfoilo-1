@@ -1,0 +1,6 @@
+# RAYFOLIO Python Server Requirements
+# Note: server.py uses standard library Python and requires ZERO external dependencies.
+# The packages below are optional if you wish to use the official OpenAI SDK:
+
+openai>=1.12.0
+python-dotenv>=1.0.0
