@@ -1,0 +1,128 @@
+import type { Wallet } from "./types";
+
+export const uid = (p = "id") => `${p}_${Math.random().toString(36).slice(2, 9)}`;
+
+type Blueprint = { name: string; icon: string; color: string; pct: number; subs: [string, number][] };
+
+/*
+ * Occupation archetypes for the 2-question AI allocation (budget + occupation).
+ * The offline engine matches the occupation text against keywords and scales
+ * the archetype to the budget, always summing to exactly 100%.
+ */
+const ARCHETYPES: { key: string; match: RegExp; label: string; wallets: Blueprint[] }[] = [
+  {
+    key: "student",
+    label: "Student",
+    match: /student|undergrad|corper|nysc|intern|school|apprentice/i,
+    wallets: [
+      { name: "Food & Feeding", icon: "🍲", color: "#00E599", pct: 35, subs: [["Groceries", 60], ["Eating out", 40]] },
+      { name: "Transport", icon: "🚌", color: "#00A3A6", pct: 15, subs: [["Campus rides", 70], ["Travel home", 30]] },
+      { name: "Data & Study", icon: "📚", color: "#7CFF6B", pct: 20, subs: [["Data bundles", 55], ["Books & printing", 45]] },
+      { name: "Savings", icon: "🐷", color: "#33EBAE", pct: 15, subs: [["Emergency", 60], ["Target save", 40]] },
+      { name: "Lifestyle", icon: "🎧", color: "#F5C451", pct: 15, subs: [["Outings", 60], ["Personal care", 40]] },
+    ],
+  },
+  {
+    key: "business",
+    label: "Business owner",
+    match: /business|trader|founder|ceo|entrepreneur|shop|vendor|merchant|owner/i,
+    wallets: [
+      { name: "Operations", icon: "🛠️", color: "#00A3A6", pct: 35, subs: [["Stock & supplies", 60], ["Logistics", 40]] },
+      { name: "Tax Reserve", icon: "📑", color: "#F5C451", pct: 15, subs: [["VAT", 50], ["Income tax", 50]] },
+      { name: "Marketing & Sales", icon: "🚀", color: "#FF8A4C", pct: 15, subs: [["Ads", 60], ["Promotions", 40]] },
+      { name: "Owner's Pay", icon: "🏠", color: "#00E599", pct: 20, subs: [["Household", 70], ["Personal", 30]] },
+      { name: "Working Capital Buffer", icon: "🏦", color: "#33EBAE", pct: 15, subs: [["Emergency", 100]] },
+    ],
+  },
+  {
+    key: "freelance",
+    label: "Freelancer / Creative",
+    match: /freelanc|designer|developer|engineer|creator|writer|artist|photograph|consult|remote|tech/i,
+    wallets: [
+      { name: "Essentials", icon: "🏠", color: "#00E599", pct: 40, subs: [["Rent", 50], ["Food", 35], ["Utilities", 15]] },
+      { name: "Tools & Software", icon: "💻", color: "#00A3A6", pct: 10, subs: [["Subscriptions", 60], ["Gear fund", 40]] },
+      { name: "Tax & Irregular Income Buffer", icon: "🛡️", color: "#F5C451", pct: 20, subs: [["Tax", 40], ["Dry-month buffer", 60]] },
+      { name: "Future & Investments", icon: "📈", color: "#7CFF6B", pct: 20, subs: [["Investments", 60], ["Emergency", 40]] },
+      { name: "Lifestyle", icon: "✨", color: "#FF8A4C", pct: 10, subs: [["Leisure", 100]] },
+    ],
+  },
+  {
+    key: "health",
+    label: "Healthcare worker",
+    match: /nurse|doctor|pharm|health|medic|lab|clinic/i,
+    wallets: [
+      { name: "Essentials & Needs", icon: "🛒", color: "#00E599", pct: 45, subs: [["Rent", 45], ["Food", 40], ["Utilities", 15]] },
+      { name: "Transport & Shifts", icon: "🚗", color: "#00A3A6", pct: 15, subs: [["Fuel / rides", 80], ["Maintenance", 20]] },
+      { name: "Family Support", icon: "🤝", color: "#F5C451", pct: 10, subs: [["Dependants", 100]] },
+      { name: "Future & Savings", icon: "🐷", color: "#7CFF6B", pct: 20, subs: [["Emergency", 50], ["Exams & courses", 50]] },
+      { name: "Wellbeing", icon: "🌿", color: "#FF8A4C", pct: 10, subs: [["Rest & leisure", 100]] },
+    ],
+  },
+];
+
+const DEFAULT: Blueprint[] = [
+  { name: "Essentials & Needs", icon: "🛒", color: "#00E599", pct: 50, subs: [["Rent", 40], ["Food", 40], ["Transport", 20]] },
+  { name: "Future Goals & Savings", icon: "🐷", color: "#7CFF6B", pct: 20, subs: [["Emergency", 60], ["Goals", 40]] },
+  { name: "Lifestyle & Wants", icon: "✨", color: "#FF8A4C", pct: 20, subs: [["Leisure", 60], ["Shopping", 40]] },
+  { name: "Buffer Reserve", icon: "🛡️", color: "#F5C451", pct: 10, subs: [["Unexpected", 100]] },
+];
+
+export const OCCUPATION_SUGGESTIONS = ["Student", "Software Developer", "Nurse", "Business Owner", "Civil Servant", "Freelance Designer"];
+export const BUDGET_SUGGESTIONS = [50_000, 150_000, 300_000, 500_000];
+
+export function archetypeFor(occupation: string) {
+  return ARCHETYPES.find((a) => a.match.test(occupation));
+}
+
+/** Split `total` across weights so the parts are integers that sum exactly to total. */
+function split(total: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const raw = weights.map((w) => (total * w) / sum);
+  const out = raw.map(Math.floor);
+  let rest = total - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; rest > 0; k = (k + 1) % out.length, rest--) out[order[k][1]]++;
+  return out;
+}
+
+export function generatePlan(budget: number, occupation: string): Wallet[] {
+  const bp = archetypeFor(occupation)?.wallets ?? DEFAULT;
+  const amounts = split(budget, bp.map((b) => b.pct));
+  return bp.map((b, i) => {
+    const subAmounts = split(amounts[i], b.subs.map((s) => s[1]));
+    return {
+      id: uid("w"),
+      name: b.name,
+      icon: b.icon,
+      color: b.color,
+      planned: amounts[i],
+      balance: 0,
+      subwallets: b.subs.map(([name], j) => ({ id: uid("s"), name, planned: subAmounts[j], balance: 0 })),
+    };
+  });
+}
+
+export type Validation = {
+  ok: boolean;
+  allocated: number;
+  diff: number;
+  checks: { label: string; ok: boolean; detail: string }[];
+};
+
+export function validatePlan(budget: number, wallets: Wallet[]): Validation {
+  const allocated = wallets.reduce((a, w) => a + w.planned, 0);
+  const diff = budget - allocated;
+  const names = wallets.map((w) => w.name.trim().toLowerCase());
+  const unique = new Set(names).size === names.length && names.every(Boolean);
+  const subsOk = wallets.every((w) => w.subwallets.reduce((a, s) => a + s.planned, 0) <= w.planned);
+  const positive = wallets.every((w) => w.planned > 0);
+  const checks = [
+    { label: "Exact budget match", ok: diff === 0, detail: diff === 0 ? "Every naira has a job" : diff > 0 ? `${diff.toLocaleString()} unassigned` : `${(-diff).toLocaleString()} over budget` },
+    { label: "Unique wallet names", ok: unique, detail: unique ? "No duplicates" : "Rename duplicate or empty wallets" },
+    { label: "Sub-wallet limits", ok: subsOk, detail: subsOk ? "Sub-wallets fit their parents" : "A sub-wallet total exceeds its wallet" },
+    { label: "Funded jobs", ok: positive, detail: positive ? "Each wallet has an amount" : "Remove or fund empty wallets" },
+  ];
+  return { ok: checks.every((c) => c.ok), allocated, diff, checks };
+}
+
+export const JUNIOR_CAP = 500_000;
