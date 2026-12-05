@@ -43,6 +43,7 @@ jobs:
     steps:
       - name: Check settings
         id: cfg
+        working-directory: .
         run: |
           missing=""
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing secret:SUPABASE_ACCESS_TOKEN"
