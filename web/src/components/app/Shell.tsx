@@ -163,7 +163,7 @@ function TopBar() {
                 <button key={a.id} onClick={() => { actions.switchAccount(a.id); close(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-subtle">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{a.name}</span>
-                    <span className="text-xs text-fg-3">{a.kind} · {a.currency} · {money(a.main + a.wallets.reduce((s, w) => s + Math.max(0, w.balance), 0), a.currency, { compact: true })}</span>
+                    <span className="text-xs text-fg-3">{a.kind} · {a.currency} · {money(a.main + a.wallets.reduce((s, w) => s + w.balance, 0), a.currency, { compact: true })}</span>
                   </span>
                   {a.id === account.id && <Check size={18} className="text-mint-deep" />}
                 </button>

@@ -18,7 +18,7 @@ export default function Wallets() {
   if (!acc) return null;
   const fmt = (n: number) => money(n, acc.currency);
   const planned = acc.wallets.reduce((a, w) => a + w.planned, 0);
-  const inWallets = acc.wallets.reduce((a, w) => a + Math.max(0, w.balance), 0);
+  const inWallets = acc.wallets.reduce((a, w) => a + w.balance, 0);
   const gap = acc.wallets.reduce((a, w) => a + Math.max(0, w.planned - w.balance), 0);
 
   return (

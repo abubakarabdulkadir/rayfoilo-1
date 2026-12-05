@@ -15,7 +15,7 @@ export default function Home() {
   const open = useActions();
   if (!acc) return null;
   const fmt = (n: number) => money(n, acc.currency);
-  const inWallets = acc.wallets.reduce((a, w) => a + Math.max(0, w.balance), 0);
+  const inWallets = acc.wallets.reduce((a, w) => a + w.balance, 0);
   const planned = acc.wallets.reduce((a, w) => a + w.planned, 0);
   const funded = acc.wallets.filter((w) => w.balance > 0).length;
   const score = disciplineScore(acc);
