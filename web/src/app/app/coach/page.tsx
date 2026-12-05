@@ -73,13 +73,13 @@ export default function Coach() {
           )}
           <div ref={end} />
         </div>
-        <div className="border-t border-line p-4">
+        <div className="border-t border-ink-800/10 p-4">
           <div className="scrollbar-none mb-3 flex gap-2 overflow-x-auto">
             {PROMPTS.map((p) => (
-              <button key={p} onClick={() => send(p)} className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-sm text-fg-2 transition hover:border-mint hover:text-fg">{p}</button>
+              <button key={p} onClick={() => send(p)} className="shrink-0 rounded-full border border-ink-800/10 px-3.5 py-1.5 text-sm text-fg-2 transition hover:border-ink-800/40 hover:text-fg">{p}</button>
             ))}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex items-center gap-2 rounded-full border border-line bg-paper py-1.5 pl-5 pr-1.5 focus-within:border-mint">
+          <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex items-center gap-2 rounded-full border border-ink-800/10 bg-paper py-1.5 pl-5 pr-1.5 focus-within:border-ink-800">
             <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about your wallets, score or goals…" className="flex-1 bg-transparent text-[15px] outline-none" aria-label="Message" />
             <button type="submit" disabled={!input.trim()} className="grid h-10 w-10 place-items-center rounded-full bg-mint text-ink-900 transition disabled:opacity-40" aria-label="Send"><ArrowUp size={18} /></button>
           </form>

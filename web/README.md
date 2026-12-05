@@ -63,14 +63,21 @@ src/
 
 Brand tokens come straight from the original `rayfolio-theme.css` (deep green `#072B24`/`#041814`, mint `#00E599`, teal `#00A3A6`, mint-white `#F4FBF7`) and live in `src/app/globals.css`. The logo is the original artwork, cut out to a transparent mark and glyph in `public/brand/`.
 
-The direction draws on patterns common to recent Awwwards winners and nominees, especially the fintech entries: the SOTD *Moto Finance* (3D, premium fintech, scroll transitions), the AI budgeting app *Grassfeld* (honourable mention; interface animations), the nominee *VELTO* (fintech app concept), and 2025 Site of the Year winners such as *Lando Norris*:
+The first pass followed Awwwards-style tropes (glow, grain, serif-italic accents, mono labels) and read as generic and AI-made, so the design was rebuilt around how real consumer-finance products present themselves. Awwwards itself could not be reached from the build environment, so the references are the live sites of Wise, PiggyVest, Ramp, Mercury and Cowrywise:
 
-- Oversized, tightly tracked display type (Bricolage Grotesque) paired with an editorial italic serif (Instrument Serif) for accent words
-- Mono uppercase micro-labels (Geist Mono) and numbered section markers
-- Masked line-by-line headline reveals, scroll-scrubbed word reveal in the manifesto
-- Sticky stacking cards for the 4-step method
-- Bento feature grid with live mini-UIs
-- Magnetic CTAs, mouse-tilt 3D logo, marquees, film grain and a soft grid backdrop
-- Numbers as heroes: big tabular figures and an animated score ring
+- **Flat, full-bleed brand colour.** Mint is used as a surface (hero, balance card, selected states), not as a glow. No gradients, blur blobs or noise.
+- **Heavy condensed display type.** Archivo at 68% width, weight 900, uppercase, for the few big statements. Everything else is plain Geist.
+- **The product as the hero.** The landing hero is a working allocation calculator, as on Wise's transfer widget and PiggyVest's savings calculator.
+- **Real icons, not emoji.** Wallets and goals use lucide icons on flat colour tiles, keyed by name (`food`, `bus`, `shield`...).
+- **Plain-language copy.** Short labels, no numbered micro-labels or marketing jargon.
+
+### Phones first
+
+- The app uses a bottom tab bar (Home, Wallets, a central **+** action sheet, Activity, More) with safe-area padding, plus a compact top bar. A light sidebar appears from `lg`.
+- Every modal is a bottom sheet with a drag handle and a sticky header. Its content scrolls inside the sheet.
+- Onboarding pins its main button to the bottom of the screen on phones.
+- Stat tiles sit two per row on phones; filter rows and page actions scroll sideways instead of wrapping.
+- Inputs are 16px or larger on touch devices, so iOS does not zoom.
+- Each page was checked at 390px and 1440px for horizontal overflow and console errors.
 
 `prefers-reduced-motion` is respected.

@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Search } from "lucide-react";
+import { Download, Receipt, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useActions } from "@/components/app/Actions";
 import { PageHead } from "@/components/app/Shell";
@@ -46,10 +46,10 @@ export default function Transactions() {
         <Button variant="outline" onClick={exportCsv} disabled={!acc.transactions.length}><Download size={16} /> Export CSV</Button>
         <Button onClick={() => open({ k: "spend" })}>Record transaction</Button>
       </PageHead>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatTile label="Total inflow" value={`+${fmt(inflow)}`} sub="Recorded deposits" />
         <StatTile label="Total outflow" value={`−${fmt(out)}`} sub="Expenses & debits" />
-        <StatTile dark label="Net position" value={fmt(inflow - out)} sub="Recorded balance" />
+        <StatTile tone="ink" label="Net position" value={fmt(inflow - out)} sub="Recorded balance" />
         <StatTile label="Entries" value={String(acc.transactions.length)} sub="Logged transactions" />
       </div>
       <Card className="mt-4">
@@ -61,7 +61,7 @@ export default function Transactions() {
               </button>
             ))}
           </div>
-          <label className="flex h-10 items-center gap-2 rounded-full border border-line px-4 focus-within:border-mint">
+          <label className="flex h-10 items-center gap-2 rounded-full border border-ink-800/10 px-4 focus-within:border-ink-800">
             <Search size={15} className="text-fg-3" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-36 bg-transparent text-sm outline-none" />
           </label>
@@ -74,7 +74,7 @@ export default function Transactions() {
           </div>
         ) : (
           <div className="mt-6">
-            <Empty icon="🧾" title="Nothing here yet" body="Inflows, spending, wallet funding and moves will all appear in this ledger, each with a status." />
+            <Empty icon={<Receipt size={22} />} title="Nothing here yet" body="Inflows, spending, wallet funding and moves will all appear in this ledger, each with a status." />
           </div>
         )}
       </Card>

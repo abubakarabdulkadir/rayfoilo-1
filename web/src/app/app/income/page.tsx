@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { Banknote } from "lucide-react";
 import { useActions } from "@/components/app/Actions";
 import { PageHead } from "@/components/app/Shell";
 import { StatTile, TxRow } from "@/components/app/bits";
@@ -29,31 +30,31 @@ export default function Income() {
       <PageHead kicker="Receive money → give it a job" title="Income & inflows">
         <Button onClick={() => open({ k: "deposit" })}>Record inflow</Button>
       </PageHead>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile dark label="Total recorded inflows" value={fmt(total)} sub={`${inflows.length} deposits logged`} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile tone="ink" label="Total recorded inflows" value={fmt(total)} sub={`${inflows.length} deposits logged`} />
         <StatTile label="Average inflow" value={fmt(Math.round(avg))} sub="Per deposit" />
         <StatTile label="Given a job" value={`${jobRate}%`} sub={`${fmt(assigned)} funded into wallets`} />
         <StatTile label="Main Wallet available" value={fmt(acc.main)} sub="Awaiting assignment" />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <div className="label text-fg-3">Earning consistency · last {recent.length} inflows</div>
+          <div className="text-sm font-medium text-fg-3">Earning consistency · last {recent.length} inflows</div>
           {recent.length ? (
             <div className="mt-6 flex h-56 items-end gap-3">
               {recent.map((t, i) => (
                 <div key={t.id} className="flex flex-1 flex-col items-center gap-2">
                   <span className="text-[11px] text-fg-3 tabular">{money(t.amount, acc.currency, { compact: true })}</span>
                   <motion.div className="w-full rounded-t-xl bg-brand" initial={{ height: 0 }} animate={{ height: `${(t.amount / max) * 170}px` }} transition={{ delay: i * 0.05, duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
-                  <span className="label text-[10px] text-fg-3">#{t.seq}</span>
+                  <span className="text-sm font-medium text-[10px] text-fg-3">#{t.seq}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="mt-6"><Empty icon="💸" title="No inflows yet" body="Record salary, side-hustle or allowance inflows to see how consistent your earnings are." /></div>
+            <div className="mt-6"><Empty icon={<Banknote size={22} />} title="No inflows yet" body="Record salary, side-hustle or allowance inflows to see how consistent your earnings are." /></div>
           )}
         </Card>
         <Card>
-          <div className="label text-fg-3">By source</div>
+          <div className="text-sm font-medium text-fg-3">By source</div>
           <div className="mt-4 space-y-4">
             {sources.length ? sources.map(([s, v]) => (
               <div key={s}>
@@ -67,7 +68,7 @@ export default function Income() {
       </div>
       {inflows.length > 0 && (
         <Card className="mt-4">
-          <div className="label text-fg-3">Inflow ledger</div>
+          <div className="text-sm font-medium text-fg-3">Inflow ledger</div>
           <div className="mt-2 divide-y divide-divider">{inflows.map((t) => <TxRow key={t.id} t={t} wallets={acc.wallets} currency={acc.currency} />)}</div>
         </Card>
       )}

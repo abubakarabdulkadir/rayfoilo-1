@@ -1,81 +1,74 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
-import { useState } from "react";
-import { Logo, Magnetic, cn } from "@/components/ui";
+import { Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Logo, cn } from "@/components/ui";
 
 const LINKS = [
-  ["Method", "#method"],
-  ["Features", "#features"],
-  ["Score", "#score"],
-  ["Plans", "#plans"],
+  ["How it works", "#how"],
+  ["Discipline Score", "#score"],
+  ["Pricing", "#pricing"],
   ["FAQ", "#faq"],
 ];
 
 export function Nav() {
-  const { scrollY } = useScroll();
-  const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
-  useMotionValueEvent(scrollY, "change", (v) => {
-    const prev = scrollY.getPrevious() ?? 0;
-    setScrolled(v > 40);
-    setHidden(v > 400 && v > prev && !open);
-  });
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const f = () => setScrolled(window.scrollY > 8);
+    f();
+    window.addEventListener("scroll", f, { passive: true });
+    return () => window.removeEventListener("scroll", f);
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+  }, [open]);
 
   return (
-    <motion.header
-      animate={{ y: hidden ? -100 : 0 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6"
-    >
-      <nav
-        className={cn(
-          "mx-auto flex h-16 max-w-[1320px] items-center justify-between rounded-full pl-5 pr-2 transition-all duration-500",
-          scrolled ? "border border-white/10 bg-ink-900/70 backdrop-blur-xl" : "border border-transparent",
-        )}
-      >
+    <header className={cn("sticky top-0 z-50 bg-mint transition-shadow", scrolled && "shadow-[0_1px_0_rgba(7,43,36,0.12)]")}>
+      <nav className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-5 sm:px-8">
         <Logo />
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-1 lg:flex">
           {LINKS.map(([l, h]) => (
             <li key={h}>
-              <a href={h} className="rounded-full px-4 py-2 text-sm text-fg-dim transition hover:bg-white/5 hover:text-white">
+              <a href={h} className="rounded-full px-3.5 py-2 text-[15px] font-semibold text-ink-800 transition hover:bg-ink-800/[0.08]">
                 {l}
               </a>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-1">
-          <Link href="/signin" className="hidden rounded-full px-4 py-2 text-sm text-fg-dim transition hover:text-white sm:block">
-            Sign in
+        <div className="flex items-center gap-1.5">
+          <Link href="/signin" className="hidden rounded-full px-4 py-2 text-[15px] font-semibold text-ink-800 hover:bg-ink-800/[0.08] sm:block">
+            Log in
           </Link>
-          <Magnetic>
-            <Link href="/signup" className="group inline-flex h-12 items-center gap-2 rounded-full bg-mint pl-5 pr-1.5 text-sm font-medium text-ink-900">
-              Start free
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-ink-900 text-mint transition-transform duration-500 group-hover:rotate-45">
-                <ArrowUpRight size={16} />
-              </span>
-            </Link>
-          </Magnetic>
-          <button className="ml-1 grid h-12 w-12 place-items-center rounded-full text-white md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
-            {open ? <X size={20} /> : <Menu size={20} />}
+          <Link href="/signup" className="inline-flex h-10 items-center rounded-full bg-ink-800 px-5 text-[15px] font-semibold text-white transition hover:bg-ink-700">
+            Get started
+          </Link>
+          <button className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-ink-800 lg:hidden" onClick={() => setOpen((o) => !o)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+            {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </nav>
       {open && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-2 max-w-[1320px] rounded-[28px] border border-white/10 bg-ink-900/95 p-4 backdrop-blur-xl md:hidden">
-          {LINKS.map(([l, h]) => (
-            <a key={h} href={h} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 font-display text-2xl text-white hover:bg-white/5">
-              {l}
-            </a>
-          ))}
-          <Link href="/signin" className="block rounded-2xl px-4 py-3 text-fg-dim">
-            Sign in
-          </Link>
-        </motion.div>
+        <div className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col bg-mint px-5 pb-8 lg:hidden">
+          <div className="flex-1 divide-y divide-ink-800/10 border-t border-ink-800/10">
+            {LINKS.map(([l, h]) => (
+              <a key={h} href={h} onClick={() => setOpen(false)} className="display block py-5 text-[2.6rem] text-ink-800">
+                {l}
+              </a>
+            ))}
+          </div>
+          <div className="grid gap-3">
+            <Link href="/signup" className="grid h-14 place-items-center rounded-full bg-ink-800 text-base font-semibold text-white">
+              Get started, it&apos;s free
+            </Link>
+            <Link href="/signin" className="grid h-14 place-items-center rounded-full border-2 border-ink-800 text-base font-semibold text-ink-800">
+              Log in
+            </Link>
+          </div>
+        </div>
       )}
-    </motion.header>
+    </header>
   );
 }

@@ -47,9 +47,9 @@ export function disciplineScore(acc: Account | undefined) {
 }
 
 export function scoreBand(score: number) {
-  if (score >= 85) return { label: "Elite discipline", tone: "text-mint" };
-  if (score >= 70) return { label: "Strong habits", tone: "text-mint" };
-  if (score >= 45) return { label: "Building momentum", tone: "text-teal" };
-  if (score >= 20) return { label: "Getting started", tone: "text-amber-500" };
+  if (score >= 85) return { label: "Elite discipline", tone: "text-mint-deep" };
+  if (score >= 70) return { label: "Strong habits", tone: "text-mint-deep" };
+  if (score >= 45) return { label: "Building momentum", tone: "text-teal-dark" };
+  if (score >= 20) return { label: "Getting started", tone: "text-[#b25a1e]" };
   return { label: "Just planted", tone: "text-fg-3" };
 }

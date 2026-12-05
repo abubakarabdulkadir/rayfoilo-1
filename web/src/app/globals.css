@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 /*
- * RAYFOLIO design tokens — brand colours carried over unchanged from
+ * RAYFOLIO design tokens. Brand colours carried over unchanged from
  * rayfolio_complete_project/rayfolio-theme.css.
+ *
+ * Direction: flat colour, no glows, gradients or textures. Mint is used as a
+ * solid surface; deep green is the ink. Heavy condensed display type does the
+ * expressive work; everything else stays quiet.
  */
 @theme {
-  --color-ink-950: #020d0a;
+  --color-ink-950: #021410;
   --color-ink-900: #041814;
   --color-ink-800: #072b24;
   --color-ink-700: #0e3b32;
@@ -15,6 +19,7 @@
   --color-mint: #00e599;
   --color-mint-light: #33ebae;
   --color-mint-dark: #00b87a;
+  --color-mint-deep: #008a5c;
   --color-mint-surface: #e6faf2;
   --color-mint-muted: #f0fdf8;
 
@@ -30,27 +35,21 @@
 
   --color-fg: #072b24;
   --color-fg-2: #486861;
-  --color-fg-3: #7a9b93;
+  --color-fg-3: #6d8f87;
   --color-fg-dim: #a3ccc1;
 
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui;
-  --font-serif: var(--font-instrument), ui-serif, Georgia;
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-sun: #ffd23f;
+  --color-coral: #ff7a59;
+  --color-sky: #7cc6ff;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-marquee: marquee 40s linear infinite;
-  --animate-marquee-rev: marquee 40s linear infinite reverse;
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-spin-slow: spin 24s linear infinite;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui;
+
+  --animate-marquee: marquee 38s linear infinite;
 
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-14px) rotate(2deg); }
   }
 }
 
@@ -58,52 +57,45 @@
   html { -webkit-tap-highlight-color: transparent; }
   body {
     @apply bg-paper font-sans text-fg antialiased;
-    font-feature-settings: "ss01", "cv11";
   }
   ::selection { background: var(--color-mint); color: var(--color-ink-900); }
-  :focus-visible { outline: 2px solid var(--color-mint); outline-offset: 2px; border-radius: 6px; }
+  :focus-visible { outline: 2px solid var(--color-ink-800); outline-offset: 2px; border-radius: 6px; }
   input[type="number"]::-webkit-inner-spin-button,
   input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   input[type="number"] { -moz-appearance: textfield; }
+  /* iOS zooms into inputs under 16px; keep form text at 16px on touch screens. */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: max(16px, 1em); }
+  }
 }
 
-@utility text-gradient {
-  background: linear-gradient(110deg, #7cff6b 0%, #00e599 35%, #00d4e0 70%, #00a3a6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Heavy condensed display face (Archivo, width axis). */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 68%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.88;
 }
-@utility bg-brand {
-  background: linear-gradient(135deg, #00e599 0%, #00a3a6 100%);
+/* Display weight without uppercase, for numbers and UI headings. */
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 82%;
+  letter-spacing: -0.015em;
 }
 @utility label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-fg-3);
 }
 @utility tabular { font-variant-numeric: tabular-nums; }
 
-/* Film grain overlay used on dark sections */
-.grain::after {
-  content: "";
-  position: absolute;
-  inset: -50%;
-  pointer-events: none;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  z-index: 1;
-}
-
-.grid-lines {
-  background-image:
-    linear-gradient(to right, rgba(163, 204, 193, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(163, 204, 193, 0.07) 1px, transparent 1px);
-  background-size: 72px 72px;
-}
-
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

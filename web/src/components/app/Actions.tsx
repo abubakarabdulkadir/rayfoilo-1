@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Button, Field, Modal, cn, inputCls } from "@/components/ui";
+import { Button, Field, ICONS, IconTile, Modal, chipCls, cn, inputCls } from "@/components/ui";
 import { CURRENCIES, money } from "@/lib/currency";
 import { useStore } from "@/lib/store";
 import type { Frequency } from "@/lib/types";
@@ -47,22 +47,22 @@ function useAcc() {
 function Amount({ value, onChange, sym, max }: { value: number; onChange: (n: number) => void; sym: string; max?: number }) {
   return (
     <div>
-      <div className="flex items-baseline gap-2 border-b-2 border-line pb-2 focus-within:border-mint">
-        <span className="font-display text-3xl text-fg-3">{sym}</span>
+      <div className="flex items-baseline gap-2 border-b-2 border-ink-800/10 pb-2 focus-within:border-ink-800">
+        <span className="heading text-3xl text-fg-3">{sym}</span>
         <input
           autoFocus
           inputMode="decimal"
           value={value ? value.toLocaleString() : ""}
           onChange={(e) => onChange(Number(e.target.value.replace(/[^\d.]/g, "")) || 0)}
           placeholder="0"
-          className="w-full bg-transparent font-display text-5xl font-bold tracking-tight outline-none placeholder:text-fg-3/30"
+          className="heading w-full min-w-0 bg-transparent text-5xl tabular outline-none placeholder:text-fg-3/30"
           aria-label="Amount"
         />
       </div>
       {max !== undefined && (
         <div className="mt-3 flex gap-2">
           {[0.25, 0.5, 1].map((p) => (
-            <button type="button" key={p} onClick={() => onChange(Math.floor(max * p))} className="rounded-full bg-ink-800/5 px-3 py-1 text-xs text-fg-2 hover:bg-ink-800/10">
+            <button type="button" key={p} onClick={() => onChange(Math.floor(max * p))} className="h-9 rounded-full bg-ink-800/[0.06] px-4 text-sm font-semibold text-fg-2 hover:bg-ink-800/10">
               {p === 1 ? "Max" : `${p * 100}%`}
             </button>
           ))}
@@ -75,7 +75,7 @@ function Amount({ value, onChange, sym, max }: { value: number; onChange: (n: nu
 function WalletPick({ value, onChange, exclude, showBalance = true }: { value: string; onChange: (id: string) => void; exclude?: string; showBalance?: boolean }) {
   const { acc, fmt } = useAcc();
   return (
-    <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 sm:max-h-56 sm:grid-cols-2 sm:overflow-y-auto">
       {acc.wallets
         .filter((w) => w.id !== exclude)
         .map((w) => (
@@ -83,12 +83,12 @@ function WalletPick({ value, onChange, exclude, showBalance = true }: { value: s
             type="button"
             key={w.id}
             onClick={() => onChange(w.id)}
-            className={cn("flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition", value === w.id ? "border-mint bg-mint-surface" : "border-line bg-white hover:border-ink-800/20")}
+            className={cn("flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition", value === w.id ? "border-ink-800 bg-mint-surface" : "border-ink-800/10 bg-white hover:border-ink-800/30")}
           >
-            <span className="text-lg">{w.icon}</span>
+            <IconTile icon={w.icon} color={w.color} size={32} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{w.name}</span>
-              {showBalance && <span className={cn("block text-xs tabular", w.balance < 0 ? "text-red-500" : "text-fg-3")}>{fmt(w.balance)}</span>}
+              {showBalance && <span className={cn("block text-xs tabular", w.balance < 0 ? "text-red-700" : "text-fg-3")}>{fmt(w.balance)}</span>}
             </span>
           </button>
         ))}
@@ -119,16 +119,16 @@ function Deposit({ onClose }: { onClose: () => void }) {
         <Field group label="Source">
           <div className="flex flex-wrap gap-2">
             {["Salary", "Side hustle", "Allowance", "Business income", "Gift"].map((s) => (
-              <button type="button" key={s} onClick={() => setLabel(s)} className={cn("rounded-full border px-3 py-1.5 text-sm", label === s ? "border-mint bg-mint-surface" : "border-line bg-white")}>
+              <button type="button" key={s} onClick={() => setLabel(s)} className={chipCls(label === s)}>
                 {s}
               </button>
             ))}
           </div>
         </Field>
         <label className="flex items-start gap-3 rounded-2xl bg-mint-surface p-4">
-          <input type="checkbox" checked={autoJob} onChange={(e) => setAutoJob(e.target.checked)} className="mt-1 h-4 w-4 accent-[#00E599]" />
+          <input type="checkbox" checked={autoJob} onChange={(e) => setAutoJob(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#072B24]" />
           <span>
-            <span className="block text-sm font-semibold">⚡ Give this money a job immediately</span>
+            <span className="block text-sm font-semibold">Give this money a job right away</span>
             <span className="block text-xs text-fg-2">Auto-fund wallets toward their plan. Main Wallet after deposit: {fmt(acc.main + amt)}</span>
           </span>
         </label>
@@ -167,7 +167,7 @@ function Spend({ onClose, walletId, onOver }: { onClose: () => void; walletId?: 
           <Field group label="Sub-wallet (optional)">
             <div className="flex flex-wrap gap-2">
               {w.subwallets.map((s) => (
-                <button type="button" key={s.id} onClick={() => setSub(sub === s.id ? "" : s.id)} className={cn("rounded-full border px-3 py-1.5 text-sm", sub === s.id ? "border-mint bg-mint-surface" : "border-line bg-white")}>
+                <button type="button" key={s.id} onClick={() => setSub(sub === s.id ? "" : s.id)} className={chipCls(sub === s.id)}>
                   {s.name}
                 </button>
               ))}
@@ -177,7 +177,7 @@ function Spend({ onClose, walletId, onOver }: { onClose: () => void; walletId?: 
         <Field label="What was it for?">
           <input className={inputCls} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Weekly groceries" />
         </Field>
-        {w && amt > Math.max(0, w.balance) && <p className="rounded-xl bg-amber-400/15 px-4 py-3 text-sm text-amber-700">This is {fmt(amt - Math.max(0, w.balance))} more than {w.name} holds. You&apos;ll choose how to handle it next.</p>}
+        {w && amt > Math.max(0, w.balance) && <p className="rounded-xl bg-sun/40 px-4 py-3 text-sm font-medium text-ink-800">This is {fmt(amt - Math.max(0, w.balance))} more than {w.name} holds. You&apos;ll choose how to handle it next.</p>}
         <Button type="submit" size="lg" variant="dark" className="w-full" disabled={!w || amt <= 0}>
           Record {amt > 0 && fmt(amt)}
         </Button>
@@ -196,7 +196,7 @@ function Overspend({ onClose, walletId, amount }: { onClose: () => void; walletI
     <Modal open onClose={() => { actions.resolveOverspend(walletId, amount, "keep"); onClose(); }} title={`${w.name} is ${fmt(amount)} over plan`} kicker="Was this unexpected?">
       <p className="-mt-2 mb-6 text-fg-2">RAYFOLIO does not judge. Life happens. How would you like to handle this?</p>
       <div className="space-y-3">
-        <div className="rounded-2xl border border-mint bg-mint-surface p-4">
+        <div className="rounded-2xl bg-mint-surface p-4">
           <div className="flex items-center gap-3">
             <span className="text-xl">⇄</span>
             <div className="flex-1">
@@ -208,8 +208,8 @@ function Overspend({ onClose, walletId, amount }: { onClose: () => void; walletI
             <>
               <div className="mt-3 flex flex-wrap gap-2">
                 {donors.map((d) => (
-                  <button key={d.id} onClick={() => setFrom(d.id)} className={cn("rounded-full border px-3 py-1.5 text-sm", from === d.id ? "border-ink-800 bg-ink-800 text-white" : "border-line bg-white")}>
-                    {d.icon} {d.name} · {fmt(d.balance)}
+                  <button key={d.id} onClick={() => setFrom(d.id)} className={chipCls(from === d.id)}>
+                    {d.name} · {fmt(d.balance)}
                   </button>
                 ))}
               </div>
@@ -221,15 +221,15 @@ function Overspend({ onClose, walletId, amount }: { onClose: () => void; walletI
             <p className="mt-2 text-xs text-fg-3">No funded wallets to move from yet.</p>
           )}
         </div>
-        <button onClick={() => { actions.resolveOverspend(walletId, amount, "exception"); onClose(); }} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-4 text-left hover:border-ink-800/20">
-          <span className="text-xl">🛡️</span>
+        <button onClick={() => { actions.resolveOverspend(walletId, amount, "exception"); onClose(); }} className="flex w-full items-center gap-3 rounded-2xl border border-ink-800/10 bg-white p-4 text-left hover:border-ink-800/20">
+          <IconTile icon="shield" color="#FFD23F" size={40} />
           <div>
             <div className="font-semibold">Emergency / exception</div>
             <div className="text-xs text-fg-2">Record as a one-off unforeseen expense.</div>
           </div>
         </button>
-        <button onClick={() => { actions.resolveOverspend(walletId, amount, "adjust"); onClose(); }} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-white p-4 text-left hover:border-ink-800/20">
-          <span className="text-xl">📝</span>
+        <button onClick={() => { actions.resolveOverspend(walletId, amount, "adjust"); onClose(); }} className="flex w-full items-center gap-3 rounded-2xl border border-ink-800/10 bg-white p-4 text-left hover:border-ink-800/20">
+          <IconTile icon="target" color="#7CD9DB" size={40} />
           <div>
             <div className="font-semibold">Adjust plan</div>
             <div className="text-xs text-fg-2">Increase {w.name}&apos;s planned allocation by {fmt(amount)}.</div>
@@ -294,7 +294,7 @@ function Fund({ onClose, walletId }: { onClose: () => void; walletId?: string })
         <Field group label="Wallet" hint={w ? `${fmt(need)} needed to reach plan` : undefined}>
           <WalletPick value={wid} onChange={(id) => { setWid(id); const x = acc.wallets.find((y) => y.id === id); if (x) setAmt(Math.min(Math.max(0, x.planned - x.balance), acc.main)); }} />
         </Field>
-        {acc.main <= 0 && <p className="rounded-xl bg-amber-400/15 px-4 py-3 text-sm text-amber-700">Your Main Wallet is empty. Add money first.</p>}
+        {acc.main <= 0 && <p className="rounded-xl bg-sun/40 px-4 py-3 text-sm font-medium text-ink-800">Your Main Wallet is empty. Add money first.</p>}
         <Button type="submit" size="lg" className="w-full" disabled={!w || amt <= 0 || amt > acc.main}>
           Fund {amt > 0 && fmt(amt)}
         </Button>
@@ -303,7 +303,7 @@ function Fund({ onClose, walletId }: { onClose: () => void; walletId?: string })
   );
 }
 
-const GOAL_ICONS = ["🛡️", "🏠", "🚗", "🎓", "✈️", "💍", "💻", "🌱"];
+const GOAL_ICONS = ["shield", "home", "car", "grad", "plane", "gem", "laptop", "leaf"];
 
 function NewGoal({ onClose }: { onClose: () => void }) {
   const { actions, sym } = useAcc();
@@ -324,8 +324,8 @@ function NewGoal({ onClose }: { onClose: () => void }) {
         <Field group label="Goal">
           <div className="mb-3 flex flex-wrap gap-2">
             {GOAL_ICONS.map((i) => (
-              <button type="button" key={i} onClick={() => setIcon(i)} className={cn("grid h-10 w-10 place-items-center rounded-xl border text-lg", icon === i ? "border-mint bg-mint-surface" : "border-line bg-white")}>
-                {i}
+              <button type="button" key={i} onClick={() => setIcon(i)} aria-label={i} aria-pressed={icon === i} className={cn("grid h-12 w-12 place-items-center rounded-xl border-2 transition", icon === i ? "border-ink-800 bg-mint" : "border-ink-800/10 bg-white")}>
+                <Glyph icon={i} />
               </button>
             ))}
           </div>
@@ -337,7 +337,7 @@ function NewGoal({ onClose }: { onClose: () => void }) {
         <Field group label="Contribution frequency" hint="No dates. Just a rhythm.">
           <div className="grid grid-cols-2 gap-2">
             {(["Weekly", "Bi-Weekly", "Monthly", "Milestone Pace"] as Frequency[]).map((f) => (
-              <button type="button" key={f} onClick={() => setFreq(f)} className={cn("h-11 rounded-xl border text-sm", freq === f ? "border-mint bg-mint-surface font-medium" : "border-line bg-white")}>
+              <button type="button" key={f} onClick={() => setFreq(f)} className={cn("h-12 rounded-xl border-2 text-sm font-semibold transition", freq === f ? "border-ink-800 bg-ink-800 text-white" : "border-ink-800/10 bg-white")}>
                 {f}
               </button>
             ))}
@@ -371,12 +371,12 @@ function Contribute({ onClose, goalId }: { onClose: () => void; goalId: string }
         <Amount value={amt} onChange={setAmt} sym={sym} max={Math.max(0, Math.min(available, g.target - g.saved))} />
         <Field group label="From">
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setFrom("main")} className={cn("rounded-full border px-3 py-1.5 text-sm", from === "main" ? "border-mint bg-mint-surface" : "border-line bg-white")}>
-              🏦 Main Wallet · {fmt(acc.main)}
+            <button type="button" onClick={() => setFrom("main")} className={chipCls(from === "main")}>
+              Main Wallet · {fmt(acc.main)}
             </button>
             {acc.wallets.filter((w) => w.balance > 0).map((w) => (
-              <button type="button" key={w.id} onClick={() => setFrom(w.id)} className={cn("rounded-full border px-3 py-1.5 text-sm", from === w.id ? "border-mint bg-mint-surface" : "border-line bg-white")}>
-                {w.icon} {w.name} · {fmt(w.balance)}
+              <button type="button" key={w.id} onClick={() => setFrom(w.id)} className={chipCls(from === w.id)}>
+                {w.name} · {fmt(w.balance)}
               </button>
             ))}
           </div>
@@ -389,8 +389,8 @@ function Contribute({ onClose, goalId }: { onClose: () => void; goalId: string }
   );
 }
 
-const WALLET_ICONS = ["💼", "🏠", "🍲", "🚌", "📚", "🐷", "✨", "🛡️", "💊", "🎁"];
-const WALLET_COLORS = ["#00E599", "#00A3A6", "#7CFF6B", "#F5C451", "#FF8A4C", "#26B7BA"];
+const WALLET_ICONS = ["wallet", "home", "food", "bus", "book", "piggy", "sparkles", "shield", "pill", "gift"];
+const WALLET_COLORS = ["#00E599", "#7CD9DB", "#C4F27A", "#FFD23F", "#FFAB8A", "#9AD4FF"];
 
 function NewWallet({ onClose }: { onClose: () => void }) {
   const { actions, sym } = useAcc();
@@ -414,8 +414,8 @@ function NewWallet({ onClose }: { onClose: () => void }) {
         <Field group label="Icon & colour">
           <div className="flex flex-wrap gap-2">
             {WALLET_ICONS.map((i) => (
-              <button type="button" key={i} onClick={() => setIcon(i)} className={cn("grid h-10 w-10 place-items-center rounded-xl border text-lg", icon === i ? "border-mint bg-mint-surface" : "border-line bg-white")}>
-                {i}
+              <button type="button" key={i} onClick={() => setIcon(i)} aria-label={i} aria-pressed={icon === i} className={cn("grid h-12 w-12 place-items-center rounded-xl border-2 transition", icon === i ? "border-ink-800 bg-mint" : "border-ink-800/10 bg-white")}>
+                <Glyph icon={i} />
               </button>
             ))}
           </div>
@@ -434,4 +434,9 @@ function NewWallet({ onClose }: { onClose: () => void }) {
       </form>
     </Modal>
   );
+}
+
+function Glyph({ icon }: { icon: string }) {
+  const I = ICONS[icon as keyof typeof ICONS];
+  return I ? <I size={20} strokeWidth={2.2} /> : <span>{icon}</span>;
 }

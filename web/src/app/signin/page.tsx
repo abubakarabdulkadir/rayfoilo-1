@@ -27,10 +27,10 @@ export default function SignIn() {
 
   return (
     <AuthShell>
-      <div className="label mb-4 text-teal">Welcome back</div>
-      <h2 className="font-display text-4xl font-bold tracking-[-0.04em]">Sign in to RAYFOLIO</h2>
+      <div className="mb-3 self-start rounded-full bg-mint-surface px-3 py-1 text-sm font-semibold text-ink-800">Welcome back</div>
+      <h2 className="heading text-[2.4rem] leading-none sm:text-5xl">Log in</h2>
       <p className="mt-2 text-fg-2">Your wallets have been waiting. Quietly, as promised.</p>
-      <form onSubmit={submit} className="mt-10 space-y-5">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <Field label="Email address">
           <input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         </Field>
@@ -42,9 +42,9 @@ export default function SignIn() {
           Log in <ArrowRight size={18} />
         </Button>
       </form>
-      <div className="mt-10 rounded-2xl border border-line bg-white p-5">
+      <div className="mt-10 rounded-2xl bg-mint-surface p-5">
         <div className="text-sm text-fg-2">New to RAYFOLIO? Start with your personalised AI allocation plan.</div>
-        <Link href="/signup" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-teal-dark">
+        <Link href="/signup" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-ink-800 underline underline-offset-4">
           Create free account <ArrowRight size={14} />
         </Link>
       </div>

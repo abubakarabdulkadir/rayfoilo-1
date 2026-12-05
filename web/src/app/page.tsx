@@ -1,19 +1,18 @@
 import { Hero } from "@/components/landing/Hero";
 import { Nav } from "@/components/landing/Nav";
-import { FAQ, Features, Footer, Manifesto, Marquee, Method, Plans, Score, Stats } from "@/components/landing/Sections";
+import { FAQ, Features, Footer, How, Overspend, Pricing, Score, Strip } from "@/components/landing/Sections";
 
 export default function Home() {
   return (
     <main className="overflow-x-clip">
       <Nav />
       <Hero />
-      <Marquee />
-      <Manifesto />
-      <Method />
-      <Features />
+      <Strip />
+      <How />
+      <Overspend />
       <Score />
-      <Stats />
-      <Plans />
+      <Features />
+      <Pricing />
       <FAQ />
       <Footer />
     </main>

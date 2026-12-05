@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Bot, Target } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Bot, Sprout, Target } from "lucide-react";
 import { motion } from "motion/react";
 import { useActions } from "@/components/app/Actions";
 import { TxRow } from "@/components/app/bits";
-import { Bar, Button, Card, Empty, ScoreRing, cn } from "@/components/ui";
+import { Bar, Button, Card, Empty, IconTile, ScoreRing, cn } from "@/components/ui";
 import { money } from "@/lib/currency";
 import { disciplineScore, scoreBand } from "@/lib/score";
 import { useStore } from "@/lib/store";
@@ -36,166 +36,170 @@ export default function Home() {
             : { t: "You're on plan", d: "Log spending as it happens. When all is well, RAYFOLIO stays quiet.", cta: "Record spending", fn: () => open({ k: "spend" }) };
 
   return (
-    <div className="space-y-4 pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-4">
-        <div>
-          <div className="label text-teal">Discipline today. Freedom tomorrow.</div>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.6rem)] font-bold leading-none tracking-[-0.045em]">
-            Hello, {state.user?.firstName || "there"}<span className="text-mint">.</span>
-          </h1>
-        </div>
-        <div className="label text-fg-3">{acc.occupation} plan · {fmt(acc.budget)}</div>
+    <div className="space-y-3 pt-5 sm:space-y-4 sm:pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 pb-1 sm:pb-3">
+        <h1 className="heading text-[2rem] leading-none sm:text-[2.75rem]">Hello, {state.user?.firstName || "there"}</h1>
+        <div className="text-sm font-medium text-fg-3">{acc.occupation} plan · {fmt(acc.budget)} a month</div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.6fr_1fr]">
         {/* Balance hero */}
-        <Card dark className="grain min-h-[320px] p-7 sm:p-9">
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-mint/20 blur-3xl" />
-          <div className="relative z-10 flex h-full flex-col">
-            <div className="label text-fg-dim">Total account funds · actual</div>
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-3 font-display text-[clamp(2.8rem,7vw,5.2rem)] font-bold leading-none tracking-[-0.05em] tabular">
-              {fmt(acc.main + inWallets)}
-            </motion.div>
-            <div className="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5 text-sm">
-              <div>
-                <div className="text-fg-dim">Main Wallet</div>
-                <div className="mt-1 font-semibold tabular">{fmt(acc.main)}</div>
+        <Card tone="mint" className="p-5 sm:p-8">
+          <div className="text-sm font-semibold text-ink-800/70">Total funds</div>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="display mt-2 break-all text-[clamp(3rem,13vw,5.6rem)] tabular normal-case">
+            {fmt(acc.main + inWallets)}
+          </motion.div>
+          <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-ink-800/15 pt-4 text-sm">
+            {[
+              ["Main Wallet", acc.main],
+              ["In wallets", inWallets],
+              ["Planned", planned],
+            ].map(([l, v]) => (
+              <div key={l as string} className="min-w-0">
+                <dt className="text-ink-800/70">{l}</dt>
+                <dd className="heading mt-0.5 truncate text-base tabular sm:text-lg">{money(v as number, acc.currency, { compact: true })}</dd>
               </div>
-              <div>
-                <div className="text-fg-dim">In wallets</div>
-                <div className="mt-1 font-semibold tabular">{fmt(inWallets)}</div>
-              </div>
-              <div>
-                <div className="text-fg-dim">Planned</div>
-                <div className="mt-1 font-semibold tabular">{fmt(planned)}</div>
-              </div>
-            </div>
-            <div className="mt-auto grid grid-cols-2 gap-2 pt-8 sm:grid-cols-4">
-              {[
-                { l: "Add money", s: "Record inflow", i: ArrowDownLeft, k: "deposit" as const, primary: true },
-                { l: "Deduct", s: "Record spending", i: ArrowUpRight, k: "spend" as const },
-                { l: "Move", s: "Between wallets", i: ArrowLeftRight, k: "move" as const },
-                { l: "Set goal", s: "Milestone", i: Target, k: "goal" as const },
-              ].map((a) => (
-                <button key={a.l} onClick={() => open({ k: a.k })} className={cn("group flex items-center gap-3 rounded-2xl p-3 text-left transition", a.primary ? "bg-mint text-ink-900" : "bg-white/6 hover:bg-white/10")}>
-                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform group-hover:scale-110", a.primary ? "bg-ink-900/10" : "bg-white/8")}>
-                    <a.i size={16} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold">{a.l}</span>
-                    <span className={cn("block text-[11px]", a.primary ? "text-ink-900/60" : "text-fg-dim")}>{a.s}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            ))}
+          </dl>
+          <div className="mt-6 hidden grid-cols-4 gap-2 sm:grid">
+            {[
+              { l: "Add money", i: ArrowDownLeft, k: "deposit" as const },
+              { l: "Spend", i: ArrowUpRight, k: "spend" as const },
+              { l: "Move", i: ArrowLeftRight, k: "move" as const },
+              { l: "Set goal", i: Target, k: "goal" as const },
+            ].map((a, i) => (
+              <button key={a.l} onClick={() => open({ k: a.k })} className={cn("flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition", i === 0 ? "bg-ink-800 text-white hover:bg-ink-700" : "bg-white/70 hover:bg-white")}>
+                <a.i size={17} strokeWidth={2.2} /> {a.l}
+              </button>
+            ))}
+          </div>
+          {/* Phones: quick actions as round buttons, like a banking app */}
+          <div className="mt-5 grid grid-cols-4 gap-2 sm:hidden">
+            {[
+              { l: "Add", i: ArrowDownLeft, k: "deposit" as const },
+              { l: "Spend", i: ArrowUpRight, k: "spend" as const },
+              { l: "Move", i: ArrowLeftRight, k: "move" as const },
+              { l: "Goal", i: Target, k: "goal" as const },
+            ].map((a, i) => (
+              <button key={a.l} onClick={() => open({ k: a.k })} className="flex flex-col items-center gap-1.5 text-xs font-semibold">
+                <span className={cn("grid h-12 w-12 place-items-center rounded-full", i === 0 ? "bg-ink-800 text-white" : "bg-white/70")}>
+                  <a.i size={19} strokeWidth={2.2} />
+                </span>
+                {a.l}
+              </button>
+            ))}
           </div>
         </Card>
 
         {/* Score */}
-        <Card className="flex flex-col">
-          <div className="flex items-center justify-between">
-            <div className="label text-fg-3">Financial Discipline Score</div>
-            <span className="rounded-full bg-mint-surface px-2.5 py-1 text-[11px] font-medium text-mint-dark">Live</span>
-          </div>
-          <div className="my-5 grid place-items-center">
-            <ScoreRing value={score} size={180} />
-          </div>
-          <div className="text-center">
-            <div className={cn("font-display text-lg font-semibold", band.tone)}>{band.label}</div>
-            <div className="mt-1 text-sm text-fg-2">
-              {funded}/{acc.wallets.length} wallets funded · {expenses.length} spends logged
+        <Link href="/app/insights" className="block">
+          <Card className="flex h-full items-center gap-5 xl:flex-col xl:justify-center xl:text-center">
+            <div className="shrink-0 xl:my-2">
+              <ScoreRing value={score} size={96} stroke={10} label={false} />
             </div>
-          </div>
-          <Link href="/app/insights" className="mt-auto inline-flex items-center justify-center gap-1.5 pt-5 text-sm font-medium text-teal-dark">
-            See what moves it <ArrowRight size={14} />
-          </Link>
-        </Card>
+            <div className="min-w-0 flex-1 xl:flex-none">
+              <div className="text-sm font-medium text-fg-3">Discipline Score</div>
+              <div className="heading text-4xl tabular">{score}<span className="text-base text-fg-3"> / 100</span></div>
+              <div className={cn("text-sm font-semibold", band.tone)}>{band.label}</div>
+              <div className="mt-1 text-xs text-fg-3">{funded}/{acc.wallets.length} wallets funded · {expenses.length} spends logged</div>
+            </div>
+            <ArrowRight size={18} className="shrink-0 text-fg-3 xl:hidden" />
+          </Card>
+        </Link>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
         {/* Next step */}
-        <Card className="bg-mint-surface border-mint/30">
-          <div className="label text-teal-dark">Next recommended step</div>
-          <div className="mt-3 font-display text-2xl font-bold tracking-tight">{next.t}</div>
-          <p className="mt-2 text-sm text-fg-2">{next.d}</p>
-          <div className="mt-6 flex flex-wrap gap-2">
+        <Card tone="ink">
+          <div className="text-sm font-medium text-mint">Next step</div>
+          <div className="heading mt-2 text-2xl leading-tight">{next.t}</div>
+          <p className="mt-2 text-sm text-white/70">{next.d}</p>
+          <div className="mt-5 flex flex-wrap gap-2">
             <Button size="sm" onClick={next.fn}>{next.cta}</Button>
-            <Link href="/app/coach" className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] text-fg-2 hover:bg-white/60">
-              <Bot size={14} /> Ask AI coach
+            <Link href="/app/coach" className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/80 hover:bg-white/10">
+              <Bot size={15} /> Ask the coach
             </Link>
           </div>
         </Card>
 
         {/* Wallets */}
         <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="label text-fg-3">My wallets</div>
-              <div className="mt-1 text-sm text-fg-2">{fmt(inWallets)} of {fmt(planned)} planned is funded</div>
-            </div>
-            <Link href="/app/wallets" className="text-sm font-medium text-teal-dark">Manage →</Link>
-          </div>
-          <div className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <SectionHead title="Wallets" href="/app/wallets" link="Manage" />
+          <p className="text-sm text-fg-3">{fmt(inWallets)} of {fmt(planned)} funded</p>
+          <div className="mt-3 divide-y divide-divider sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-x-8 sm:gap-y-4 sm:divide-y-0">
             {acc.wallets.slice(0, 6).map((w) => (
-              <button key={w.id} onClick={() => open({ k: w.balance < w.planned && acc.main > 0 ? "fund" : "spend", walletId: w.id })} className="text-left">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-2 font-medium"><span>{w.icon}</span>{w.name}</span>
-                  <span className={cn("tabular", w.balance < 0 ? "text-red-500" : "text-fg-2")}>{fmt(w.balance)}<span className="text-fg-3"> / {money(w.planned, acc.currency, { compact: true })}</span></span>
-                </div>
-                <Bar value={w.balance} max={w.planned} color={w.color} className="mt-2" />
+              <button key={w.id} onClick={() => open({ k: w.balance < w.planned && acc.main > 0 ? "fund" : "spend", walletId: w.id })} className="flex w-full items-center gap-3 py-3 text-left sm:py-0">
+                <IconTile icon={w.icon} color={w.color} size={38} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate font-semibold">{w.name}</span>
+                    <span className={cn("shrink-0 tabular", w.balance < 0 ? "font-semibold text-red-700" : "text-fg-2")}>
+                      {money(w.balance, acc.currency, { compact: true })}
+                      <span className="text-fg-3"> / {money(w.planned, acc.currency, { compact: true })}</span>
+                    </span>
+                  </span>
+                  <Bar value={w.balance} max={w.planned} color={w.color} className="mt-2" />
+                </span>
               </button>
             ))}
           </div>
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Card>
-          <div className="flex items-center justify-between">
-            <div className="label text-fg-3">Spending overview</div>
-            <span className="label text-fg-3">Live ledger</span>
-          </div>
-          <div className="mt-3 font-display text-4xl font-bold tracking-tight tabular">{fmt(spent)}</div>
-          <div className="text-sm text-fg-3">Total recorded outflows</div>
+          <SectionHead title="Spending" />
+          <div className="heading mt-1 text-4xl tabular">{fmt(spent)}</div>
+          <div className="text-sm text-fg-3">Total recorded spending</div>
           {byWallet.length ? (
             <>
-              <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-subtle">
+              <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-subtle">
                 {byWallet.map(({ w, s }) => (
-                  <motion.div key={w.id} style={{ background: w.color }} initial={{ width: 0 }} animate={{ width: `${(s / spent) * 100}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
+                  <motion.div key={w.id} className="border-r-2 border-white last:border-0" style={{ background: w.color }} initial={{ width: 0 }} animate={{ width: `${(s / spent) * 100}%` }} transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }} />
                 ))}
               </div>
-              <div className="mt-5 space-y-2.5">
+              <div className="mt-4 space-y-2.5">
                 {byWallet.slice(0, 5).map(({ w, s }) => (
-                  <div key={w.id} className="flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: w.color }} />{w.name}</span>
-                    <span className="tabular text-fg-2">{fmt(s)} · {Math.round((s / spent) * 100)}%</span>
+                  <div key={w.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: w.color }} /><span className="truncate">{w.name}</span></span>
+                    <span className="shrink-0 tabular text-fg-2">{fmt(s)} · {Math.round((s / spent) * 100)}%</span>
                   </div>
                 ))}
               </div>
             </>
           ) : (
-            <p className="mt-6 text-sm text-fg-3">No spending recorded yet. Record an expense to see your category breakdown.</p>
+            <p className="mt-5 text-sm text-fg-3">Nothing spent yet. Record a spend to see where your money goes.</p>
           )}
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between">
-            <div className="label text-fg-3">Recent activity</div>
-            <Link href="/app/transactions" className="text-sm font-medium text-teal-dark">View all →</Link>
-          </div>
+          <SectionHead title="Recent activity" href="/app/transactions" link="See all" />
           {acc.transactions.length ? (
-            <div className="mt-2 divide-y divide-divider">
+            <div className="mt-1 divide-y divide-divider">
               {acc.transactions.slice(0, 5).map((t) => (
                 <TxRow key={t.id} t={t} wallets={acc.wallets} currency={acc.currency} />
               ))}
             </div>
           ) : (
-            <div className="mt-4">
-              <Empty icon="🌱" title="A clean slate" body="Deposit funds into your Main Wallet and fund your wallets to start tracking real spending." action={<Button size="sm" onClick={() => open({ k: "deposit" })}>+ Deposit funds</Button>} />
+            <div className="mt-3">
+              <Empty icon={<Sprout size={22} />} title="A clean slate" body="Add money to your Main Wallet, then fund your wallets to start tracking real spending." action={<Button size="sm" variant="dark" onClick={() => open({ k: "deposit" })}>Add money</Button>} />
             </div>
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+function SectionHead({ title, href, link }: { title: string; href?: string; link?: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="heading text-xl">{title}</h2>
+      {href && (
+        <Link href={href} className="-mr-2 inline-flex h-9 items-center gap-1 rounded-full px-2 text-sm font-semibold hover:bg-subtle">
+          {link} <ArrowRight size={15} />
+        </Link>
+      )}
     </div>
   );
 }

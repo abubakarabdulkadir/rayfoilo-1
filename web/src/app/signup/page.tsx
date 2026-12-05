@@ -27,10 +27,10 @@ export default function SignUp() {
 
   return (
     <AuthShell>
-      <div className="label mb-4 text-teal">Stage 1 of 6 · Account</div>
-      <h2 className="font-display text-4xl font-bold tracking-[-0.04em]">Create your account</h2>
+      <div className="mb-3 self-start rounded-full bg-mint-surface px-3 py-1 text-sm font-semibold text-ink-800">Step 1 of 6</div>
+      <h2 className="heading text-[2.4rem] leading-none sm:text-5xl">Create your account</h2>
       <p className="mt-2 text-fg-2">Plan your money and build financial discipline. Free forever on Junior.</p>
-      <form onSubmit={submit} className="mt-10 space-y-5">
+      <form onSubmit={submit} className="mt-8 space-y-5">
         <div className="grid grid-cols-2 gap-4">
           <Field label="First name">
             <input className={inputCls} value={f.firstName} onChange={set("firstName")} autoComplete="given-name" />
@@ -42,18 +42,18 @@ export default function SignUp() {
         <Field label="Email">
           <input className={inputCls} type="email" value={f.email} onChange={set("email")} autoComplete="email" />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
           <Field label="Password">
             <input className={inputCls} type="password" value={f.password} onChange={set("password")} autoComplete="new-password" />
           </Field>
-          <Field label="Confirm">
+          <Field label="Confirm password">
             <input className={inputCls} type="password" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" />
           </Field>
         </div>
         <label className="flex items-start gap-3 text-sm text-fg-2">
-          <input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-0.5 h-4 w-4 accent-[#00E599]" />
+          <input type="checkbox" checked={f.agree} onChange={set("agree")} className="mt-0.5 h-5 w-5 shrink-0 accent-[#072B24]" />
           <span>
-            I agree to RAYFOLIO&apos;s <a className="text-fg underline underline-offset-2">Terms of Service</a> and <a className="text-fg underline underline-offset-2">Privacy Policy</a>.
+            I agree to RAYFOLIO&apos;s <a href="#" className="font-semibold text-fg underline underline-offset-2">Terms of Service</a> and <a href="#" className="font-semibold text-fg underline underline-offset-2">Privacy Policy</a>.
           </span>
         </label>
         {err && <p className="rounded-xl bg-red-500/8 px-4 py-3 text-sm text-red-600">{err}</p>}
@@ -63,7 +63,7 @@ export default function SignUp() {
       </form>
       <p className="mt-8 text-center text-sm text-fg-2">
         Already have an account?{" "}
-        <Link href="/signin" className="font-medium text-fg underline underline-offset-4">
+        <Link href="/signin" className="font-semibold text-fg underline underline-offset-4">
           Sign in
         </Link>
       </p>
