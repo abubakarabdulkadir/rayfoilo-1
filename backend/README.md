@@ -87,34 +87,40 @@ supabase db start && psql "postgresql://postgres:postgres@127.0.0.1:54322/postgr
 
 CI (`.github/workflows/supabase.yml`) runs both on every push touching `backend/`.
 
-## Deploy
+## Deploy (from GitHub, no local setup)
 
-1. Create a project at https://supabase.com/dashboard and link it:
-   ```bash
-   cd backend
-   supabase login
-   supabase link --project-ref <project-ref>
-   ```
-2. Apply the schema:
-   ```bash
-   supabase db push
-   ```
-3. Set the function secrets (`SUPABASE_URL` and the keys are provided automatically):
-   ```bash
-   supabase secrets set XAI_API_KEY=xai-... PAYSTACK_SECRET_KEY=sk_live_... APP_URL=https://your-site.example
-   ```
-   Optional: `XAI_MODEL` (default `grok-4-1-fast-non-reasoning`), `CORS_ORIGINS` (comma-separated extra origins), `PAYSTACK_PLAN_SENIOR` / `_MANAGER` / `_PARTNER` (existing plan codes; otherwise plans named "RAYFOLIO Senior/Manager/Partner" are found or created).
-4. Deploy the function:
-   ```bash
-   supabase functions deploy api
-   ```
-5. **Auth settings** (Dashboard → Authentication → URL Configuration):
-   - Site URL: `https://your-site.example`
-   - Redirect URLs: `https://your-site.example/signin` and `https://your-site.example/reset-password`
-   - Keep **Confirm email** on (Authentication → Providers → Email). Set up custom SMTP for production volume.
-6. **Paystack** (Dashboard → Settings → API Keys & Webhooks): webhook URL
-   `https://<project-ref>.supabase.co/functions/v1/api/v1/billing/webhook`
-7. Frontend: set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL` where the website is built, and the matching `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SITE_URL` repository variables for the APK workflow.
+`.github/workflows/supabase-deploy.yml` does the whole deploy on GitHub: migrations, function secrets, the `api` function and Auth's redirect URLs.
+
+1. Create a project at https://supabase.com/dashboard (note the database password).
+2. In the GitHub repo, open **Settings → Secrets and variables → Actions** and add:
+
+   | Name | Kind | Value |
+   | --- | --- | --- |
+   | `SUPABASE_ACCESS_TOKEN` | secret | https://supabase.com/dashboard/account/tokens → Generate new token |
+   | `SUPABASE_DB_PASSWORD` | secret | the database password from step 1 |
+   | `XAI_API_KEY` | secret | Grok key from https://console.x.ai (optional: AI falls back offline) |
+   | `PAYSTACK_SECRET_KEY` | secret | Paystack → Settings → API Keys (optional) |
+   | `SUPABASE_PROJECT_REF` | variable | the `<ref>` in `https://<ref>.supabase.co` |
+   | `SITE_URL` | variable | where the website is hosted, e.g. `https://rayfolio.example` |
+
+3. Run **Actions → Deploy Supabase backend → Run workflow** (or push a change under `backend/supabase`). The run summary shows:
+   - the Paystack webhook URL to paste into Paystack → Settings → API Keys & Webhooks,
+   - the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` values to add as repository variables for the website and APK builds.
+4. Re-run **Web & Android** so the APK is built against your project.
+
+Optional function secrets you can add later with the CLI or the dashboard (Edge Functions → Secrets): `XAI_MODEL` (default `grok-4-1-fast-non-reasoning`), `CORS_ORIGINS`, `PAYSTACK_PLAN_SENIOR` / `_MANAGER` / `_PARTNER` (otherwise plans named "RAYFOLIO Senior/Manager/Partner" are found or created). Keep **Confirm email** on and set up custom SMTP (Authentication → Emails) before real traffic: Supabase's built-in mailer sends only a few emails an hour.
+
+### Deploy from a terminal instead
+
+```bash
+cd backend
+supabase link --project-ref <ref>
+supabase db push --remote
+supabase secrets set XAI_API_KEY=... PAYSTACK_SECRET_KEY=... APP_URL=https://your-site.example
+supabase functions deploy api --use-api
+```
+
+Then set Site URL and the redirect URLs `<site>/signin` and `<site>/reset-password` in Authentication → URL Configuration.
 
 ## Plans
 
