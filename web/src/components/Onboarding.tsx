@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bar, Button, IconTile, Logo, chipCls, cn, inputCls } from "@/components/ui";
 import { BUDGET_SUGGESTIONS, OCCUPATION_SUGGESTIONS, uid, validatePlan } from "@/lib/allocation";
 import { planWithAI, type PlanResult } from "@/lib/ai";
+import { HOME } from "@/lib/native/platform";
 import { CURRENCIES, CURRENCY_CODES, money, type Currency } from "@/lib/currency";
 import { PLANS } from "@/lib/plans";
 import { useStore } from "@/lib/store";
@@ -76,14 +77,14 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
 
   return (
     <div className="min-h-dvh bg-paper text-fg">
-      <header className="sticky top-0 z-30 border-b border-ink-800/[0.07] bg-paper/90 backdrop-blur-md">
+      <header className="pt-safe sticky top-0 z-30 border-b border-ink-800/[0.07] bg-paper/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
           {back ? (
             <button onClick={() => setStep(back)} className="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-ink-800/5" aria-label="Back">
               <ArrowLeft size={20} />
             </button>
           ) : (
-            <Logo href={addAccount ? "/app" : "/"} />
+            <Logo href={addAccount ? "/app" : HOME} />
           )}
           <div className="flex-1" />
           <span className="text-sm font-medium text-fg-3">
@@ -441,7 +442,7 @@ function H({ children, small }: { children: React.ReactNode; small?: boolean }) 
 /** Primary action: pinned to the bottom of the screen on phones, inline on larger screens. */
 function Footer({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ink-800/[0.07] bg-paper/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:static sm:mt-10 sm:border-0 sm:bg-transparent sm:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ink-800/[0.07] bg-paper/95 px-4 pb-[max(0.75rem,var(--sab))] pt-3 backdrop-blur-md sm:static sm:mt-10 sm:border-0 sm:bg-transparent sm:p-0">
       {children}
     </div>
   );

@@ -20,6 +20,8 @@ const nextConfig: NextConfig = mobile
       pageExtensions: ["tsx"],
       cacheComponents: false,
       partialPrefetching: false,
+      // Lets the code tell the app build apart at build time (src/lib/native/platform.ts).
+      env: { NEXT_PUBLIC_NATIVE: "1" },
     }
   : {
       cacheComponents: true,

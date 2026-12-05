@@ -33,7 +33,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
         <p className="text-sm font-medium text-ink-800/70">Free to start. No card needed. Built for Nigerian earners.</p>
       </aside>
-      <main className="flex flex-col px-5 py-5 sm:px-12 sm:py-8">
+      <main className="flex flex-col px-5 pb-[max(1.25rem,var(--sab))] pt-[calc(1.25rem+var(--sat))] sm:px-12 sm:py-8">
         <div className="lg:hidden">
           <Logo />
         </div>

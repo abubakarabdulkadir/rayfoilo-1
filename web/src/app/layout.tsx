@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Geist } from "next/font/google";
+import { NativeShell } from "@/components/NativeShell";
 import { StoreProvider } from "@/lib/store";
 import "./globals.css";
 
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${archivo.variable} ${geist.variable}`}>
       <body className="min-h-dvh">
-        <StoreProvider>{children}</StoreProvider>
+        <StoreProvider>
+          <NativeShell />
+          {children}
+        </StoreProvider>
       </body>
     </html>
   );

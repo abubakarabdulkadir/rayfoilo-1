@@ -38,7 +38,12 @@ npm run cap:open       # opens Android Studio; run on a device or emulator
 npm run android:apk    # or build a debug APK from the command line
 ```
 
-In the app, `/` goes straight to sign-up, onboarding or the dashboard instead of the marketing page.
+It behaves like an app, not a website:
+
+- **No landing page.** The app build sets `NEXT_PUBLIC_NATIVE=1` (`src/lib/native/platform.ts`). `/` then renders only `AppEntry`, which routes to sign-up, onboarding or the dashboard, and the logo links to `/app`.
+- **Splash screen.** The RAYFOLIO glyph on ink, through Android 12's splash API (older versions use `drawable*/splash.png`). `@capacitor/splash-screen` keeps it up until the first screen has rendered (`NativeShell`). `scripts/brand-assets.sh` regenerates the splash and launcher icons from `public/brand/` (needs ImageMagick).
+- **Safe areas.** Edge-to-edge, with Capacitor's SystemBars in `css` mode. Headers use `.pt-safe` and bottom bars `.pb-safe`, which read `--sat`/`--sab` (the injected `--safe-area-inset-*` or `env()`).
+- **Back button.** It closes the open modal or sheet first (`useBackLayer`), then goes back, and exits from top-level screens. The app also turns off overscroll bounce and text selection outside inputs.
 
 ### CI: GitHub Actions
 

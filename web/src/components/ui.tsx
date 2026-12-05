@@ -33,6 +33,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useBackLayer } from "@/lib/native/back";
+import { HOME } from "@/lib/native/platform";
 
 export function cn(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -40,7 +42,7 @@ export function cn(...c: (string | false | null | undefined)[]) {
 
 /* ---------- Brand ---------- */
 
-export function Logo({ href = "/", size = 32, tone = "ink" }: { href?: string; size?: number; tone?: "ink" | "white" }) {
+export function Logo({ href = HOME, size = 32, tone = "ink" }: { href?: string; size?: number; tone?: "ink" | "white" }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2" aria-label="RAYFOLIO home">
       <Image src="/brand/rayfolio-mark.png" alt="" width={size} height={size} priority className="rounded-[8px]" />
@@ -240,6 +242,7 @@ export function Card({ children, className, tone = "white" }: { children: ReactN
 }
 
 export function Modal({ open, onClose, title, kicker, children }: { open: boolean; onClose: () => void; title: string; kicker?: string; children: ReactNode }) {
+  useBackLayer(open, onClose);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -259,7 +262,7 @@ export function Modal({ open, onClose, title, kicker, children }: { open: boolea
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         transition={{ type: "spring", stiffness: 380, damping: 38 }}
-        className="pb-safe relative max-h-[92dvh] w-full overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[28px] bg-paper shadow-2xl sm:max-w-lg sm:rounded-[28px]"
+        className="pb-safe relative max-h-[calc(100dvh-var(--sat)-1.5rem)] w-full overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-[28px] bg-paper shadow-2xl sm:max-w-lg sm:rounded-[28px]"
       >
         <div className="sticky top-0 z-10 bg-paper px-5 pb-4 pt-3 sm:px-8 sm:pt-7">
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-ink-800/15 sm:hidden" />

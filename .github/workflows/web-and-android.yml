@@ -113,11 +113,19 @@ jobs:
           fi
           ./gradlew assembleRelease --no-daemon
           mkdir -p "$RUNNER_TEMP/dist"
-          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/dist/rayfolio-${VERSION_NAME}.apk"
+          # Android only installs signed APKs: label an unsigned build so nobody downloads it by mistake.
+          suffix=$([ -n "$KEYSTORE_B64" ] && echo "" || echo "-unsigned")
+          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/dist/rayfolio-${VERSION_NAME}${suffix}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/dist/rayfolio-${VERSION_NAME}-debug.apk"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/*.apk --repo "$GITHUB_REPOSITORY" --title "RAYFOLIO $GITHUB_REF_NAME" --generate-notes
+        run: |
+          # The release may already exist if it was drafted on github.com (which also creates the tag).
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/*.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/*.apk --repo "$GITHUB_REPOSITORY" --title "RAYFOLIO $GITHUB_REF_NAME" --generate-notes
+          fi

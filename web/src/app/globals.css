@@ -95,7 +95,24 @@
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 
-.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+/*
+ * Safe areas (notch, status bar, gesture bar). In the Android app Capacitor's SystemBars
+ * plugin injects --safe-area-inset-* (older WebViews report env() as 0); browsers use env().
+ */
+:root {
+  --sat: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --sab: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  --sal: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  --sar: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+}
+.pt-safe { padding-top: var(--sat); }
+.pb-safe { padding-bottom: var(--sab); }
+body { padding-left: var(--sal); padding-right: var(--sar); }
+
+/* In the installed app: feel native, not like a web page. */
+html.native { overscroll-behavior: none; }
+html.native body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.native :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

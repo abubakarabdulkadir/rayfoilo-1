@@ -26,7 +26,7 @@ export function Nav() {
   }, [open]);
 
   return (
-    <header className={cn("sticky top-0 z-50 bg-mint transition-shadow", scrolled && "shadow-[0_1px_0_rgba(7,43,36,0.12)]")}>
+    <header className={cn("pt-safe sticky top-0 z-50 bg-mint transition-shadow", scrolled && "shadow-[0_1px_0_rgba(7,43,36,0.12)]")}>
       <nav className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-5 sm:px-8">
         <Logo />
         <ul className="hidden items-center gap-1 lg:flex">
@@ -51,7 +51,7 @@ export function Nav() {
         </div>
       </nav>
       {open && (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col bg-mint px-5 pb-8 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[calc(4rem+var(--sat))] z-50 flex flex-col bg-mint px-5 pb-8 lg:hidden">
           <div className="flex-1 divide-y divide-ink-800/10 border-t border-ink-800/10">
             {LINKS.map(([l, h]) => (
               <a key={h} href={h} onClick={() => setOpen(false)} className="display block py-5 text-[2.6rem] text-ink-800">

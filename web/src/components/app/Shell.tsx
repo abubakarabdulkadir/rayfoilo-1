@@ -30,6 +30,7 @@ import { ActionsProvider, useActions } from "@/components/app/Actions";
 import { useDetectionSync } from "@/components/app/Detection";
 import { Logo, ScoreRing, cn } from "@/components/ui";
 import { money } from "@/lib/currency";
+import { useBackLayer } from "@/lib/native/back";
 import { disciplineScore } from "@/lib/score";
 import { useStore } from "@/lib/store";
 
@@ -143,11 +144,12 @@ function TopBar() {
   const [menu, setMenu] = useState<"acc" | "bell" | "user" | null>(null);
   const close = () => setMenu(null);
   const ref = useOutside(menu !== null, close);
+  useBackLayer(menu !== null, close);
   if (!account) return null;
   const initials = `${state.user?.firstName?.[0] ?? ""}${state.user?.lastName?.[0] ?? ""}`.toUpperCase() || "R";
 
   return (
-    <header ref={ref} className="sticky top-0 z-40 border-b border-ink-800/[0.07] bg-paper/90 backdrop-blur-md">
+    <header ref={ref} className="pt-safe sticky top-0 z-40 border-b border-ink-800/[0.07] bg-paper/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-4 sm:px-6 lg:px-10">
         <Link href="/app" className="shrink-0 lg:hidden" aria-label="Home">
           <Image src="/brand/rayfolio-mark.png" alt="" width={32} height={32} className="rounded-[8px]" />
@@ -257,6 +259,7 @@ function TabBar() {
   const shown = sheet && sheet.path === path ? sheet.kind : null;
   const show = (kind: "actions" | "more") => setSheet({ kind, path });
   const hide = () => setSheet(null);
+  useBackLayer(shown !== null, hide);
 
   const tab = (href: string, label: string, Icon: typeof Home) => {
     const on = isOn(path, href);
