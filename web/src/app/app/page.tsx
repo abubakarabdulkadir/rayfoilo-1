@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Bot, Sprout, T
 import { motion } from "motion/react";
 import { useActions } from "@/components/app/Actions";
 import { TxRow } from "@/components/app/bits";
+import { DetectedInbox, DetectionSetup } from "@/components/app/Detection";
 import { Bar, Button, Card, Empty, IconTile, ScoreRing, cn } from "@/components/ui";
 import { money } from "@/lib/currency";
 import { disciplineScore, scoreBand } from "@/lib/score";
@@ -41,6 +42,8 @@ export default function Home() {
         <h1 className="heading text-[2rem] leading-none sm:text-[2.75rem]">Hello, {state.user?.firstName || "there"}</h1>
         <div className="text-sm font-medium text-fg-3">{acc.occupation} plan · {fmt(acc.budget)} a month</div>
       </div>
+
+      <DetectedInbox />
 
       <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.6fr_1fr]">
         {/* Balance hero */}
@@ -107,6 +110,8 @@ export default function Home() {
           </Card>
         </Link>
       </div>
+
+      <DetectionSetup compact />
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
         {/* Next step */}

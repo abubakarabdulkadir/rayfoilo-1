@@ -44,8 +44,8 @@ export default function Income() {
               {recent.map((t, i) => (
                 <div key={t.id} className="flex flex-1 flex-col items-center gap-2">
                   <span className="text-[11px] text-fg-3 tabular">{money(t.amount, acc.currency, { compact: true })}</span>
-                  <motion.div className="w-full rounded-t-xl bg-brand" initial={{ height: 0 }} animate={{ height: `${(t.amount / max) * 170}px` }} transition={{ delay: i * 0.05, duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
-                  <span className="text-sm font-medium text-[10px] text-fg-3">#{t.seq}</span>
+                  <motion.div className="w-full rounded-t-xl bg-mint" initial={{ height: 0 }} animate={{ height: `${(t.amount / max) * 170}px` }} transition={{ delay: i * 0.05, duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
+                  <span className="text-xs font-medium text-fg-3">#{t.seq}</span>
                 </div>
               ))}
             </div>

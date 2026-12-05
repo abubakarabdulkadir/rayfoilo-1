@@ -3,11 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { uid } from "./allocation";
 import { convert, type Currency } from "./currency";
+import type { Detected } from "./detect";
 import type { Account, Frequency, Notice, State, TxStatus, TxType, User, Wallet } from "./types";
 
 const KEY = "rayfolio:v3";
 
-const initial: State = { user: null, plan: "Junior", accounts: [], activeId: null, notices: [], hydrated: false };
+const initial: State = { user: null, plan: "Junior", accounts: [], activeId: null, notices: [], detected: [], mutedSources: [], hydrated: false };
 
 type Mutator = (s: State) => void;
 
@@ -275,6 +276,34 @@ function useStoreImpl() {
       deleteTx(id: string) {
         onActive((acc) => {
           acc.transactions = acc.transactions.filter((t) => t.id !== id);
+        });
+      },
+      /** Queue detected bank alerts (de-duplicated against what is already waiting). */
+      addDetected(items: Detected[]) {
+        if (!items.length) return;
+        update((s) => {
+          const have = new Set(s.detected.map((d) => d.id));
+          const fresh = items.filter((d) => !have.has(d.id) && !s.mutedSources.includes(d.pkg));
+          if (!fresh.length) return;
+          s.detected = [...fresh, ...s.detected].slice(0, 100);
+          notify(s, fresh.length === 1 ? `Detected ${fresh[0].direction === "debit" ? "a payment" : "money in"} from ${fresh[0].source}. Confirm it to keep your wallets accurate.` : `Detected ${fresh.length} transactions from your bank alerts.`, "info");
+        });
+      },
+      /** Remove a detection once it is recorded or dismissed. */
+      dropDetected(id: string) {
+        update((s) => {
+          s.detected = s.detected.filter((d) => d.id !== id);
+        });
+      },
+      muteSource(pkg: string) {
+        update((s) => {
+          if (!s.mutedSources.includes(pkg)) s.mutedSources.push(pkg);
+          s.detected = s.detected.filter((d) => d.pkg !== pkg);
+        });
+      },
+      unmuteSource(pkg: string) {
+        update((s) => {
+          s.mutedSources = s.mutedSources.filter((p) => p !== pkg);
         });
       },
       dismissNotices() {

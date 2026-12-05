@@ -44,7 +44,7 @@ export default function Goals() {
                 <div className="mt-4 heading text-xl">{g.name}</div>
                 <div className="text-sm font-medium mt-1 text-fg-3">{g.frequency} contributions</div>
                 <div className="relative mt-6 h-24 overflow-hidden rounded-2xl bg-subtle">
-                  <motion.div className="absolute inset-y-0 left-0 bg-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
+                  <motion.div className="absolute inset-y-0 left-0 bg-mint" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
                   <div className="relative flex h-full items-end justify-between p-4">
                     <span className="heading text-4xl tabular">{pct}%</span>
                     <span className="text-sm text-fg-2">{fmt(g.saved)} / {fmt(g.target)}</span>

@@ -3,6 +3,7 @@
 import { Download, Receipt, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useActions } from "@/components/app/Actions";
+import { DetectedInbox } from "@/components/app/Detection";
 import { PageHead } from "@/components/app/Shell";
 import { StatTile, TxRow } from "@/components/app/bits";
 import { Button, Card, Empty, cn } from "@/components/ui";
@@ -51,6 +52,9 @@ export default function Transactions() {
         <StatTile label="Total outflow" value={`−${fmt(out)}`} sub="Expenses & debits" />
         <StatTile tone="ink" label="Net position" value={fmt(inflow - out)} sub="Recorded balance" />
         <StatTile label="Entries" value={String(acc.transactions.length)} sub="Logged transactions" />
+      </div>
+      <div className="mt-4 empty:hidden">
+        <DetectedInbox limit={20} />
       </div>
       <Card className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

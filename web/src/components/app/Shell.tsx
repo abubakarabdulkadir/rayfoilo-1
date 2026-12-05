@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ActionsProvider, useActions } from "@/components/app/Actions";
+import { useDetectionSync } from "@/components/app/Detection";
 import { Logo, ScoreRing, cn } from "@/components/ui";
 import { money } from "@/lib/currency";
 import { disciplineScore } from "@/lib/score";
@@ -44,11 +45,15 @@ const NAV = [
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 
+/** The mobile build exports with trailing slashes ("/app/wallets/"); compare without them. */
+const usePath = () => (usePathname() || "/").replace(/(.)\/$/, "$1");
+
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
 export function Shell({ children }: { children: ReactNode }) {
   const { state, account } = useStore();
   const router = useRouter();
+  useDetectionSync();
 
   useEffect(() => {
     if (!state.hydrated) return;
@@ -87,7 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Sidebar() {
   const { state, account } = useStore();
-  const path = usePathname();
+  const path = usePath();
   const score = disciplineScore(account);
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col border-r border-ink-800/[0.07] bg-white px-4 py-5 lg:flex">
@@ -245,7 +250,7 @@ const ACTIONS = [
 ];
 
 function TabBar() {
-  const path = usePathname();
+  const path = usePath();
   const open = useActions();
   const [sheet, setSheet] = useState<{ kind: "actions" | "more"; path: string } | null>(null);
   // Close the sheet whenever the route changes.

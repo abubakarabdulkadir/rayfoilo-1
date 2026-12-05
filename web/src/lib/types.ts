@@ -1,4 +1,5 @@
 import type { Currency } from "./currency";
+import type { Detected } from "./detect";
 import type { PlanTier } from "./plans";
 
 /*
@@ -17,6 +18,8 @@ export type Wallet = {
   planned: number;
   balance: number;
   subwallets: SubWallet[];
+  /** Why the AI planner suggested this wallet (onboarding only). */
+  reason?: string;
 };
 
 export type TxType = "inflow" | "expense" | "fund" | "move" | "goal" | "exchange";
@@ -54,7 +57,7 @@ export type Account = {
   stats: { reallocations: number; exceptions: number; overspends: number; planAdjusts: number };
 };
 
-export type User = { firstName: string; lastName: string; email: string };
+export type User = { firstName: string; lastName: string; email: string; phone?: string };
 
 export type Notice = { id: string; text: string; tone: "info" | "success" | "warn" };
 
@@ -64,5 +67,9 @@ export type State = {
   accounts: Account[];
   activeId: string | null;
   notices: Notice[];
+  /** Transactions detected from bank alerts on Android, waiting for the user to confirm. */
+  detected: Detected[];
+  /** Android packages the user asked us to stop reading. */
+  mutedSources: string[];
   hydrated: boolean;
 };

@@ -8,11 +8,50 @@ This is a ground-up redesign of `../rayfolio_complete_project` (a single 600 KB 
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+cp .env.example .env.local   # add GEMINI_API_KEY (optional, see below)
+npm run dev                  # http://localhost:3000
 npm run build && npm start
+npm test                     # bank-alert parser tests
 ```
 
-No backend or API keys needed. Data is stored in the browser (`localStorage`, key `rayfolio:v3`), so each device starts fresh.
+Data is stored on the device (`localStorage`, key `rayfolio:v3`). The only server code is `POST /api/plan`, which calls Gemini for onboarding.
+
+## AI onboarding (Gemini)
+
+Registration is a normal form (name, email, optional Nigerian phone number, password). Onboarding then asks for the monthly budget, occupation and, optionally, a few facts ("Pays rent", "Supports family"…) plus free text. The app sends these to `POST /api/plan`, which calls Gemini with a response schema. Gemini's answer comes back as 3–7 wallets with percentages, sub-wallets and a one-line reason for each. The server cleans up the answer (allowed icons only, unique names, percentages clamped), then the client turns the percentages into amounts that sum exactly to the budget.
+
+- `GEMINI_API_KEY`: server-only, never sent to the browser or the app. Get one from Google AI Studio.
+- `GEMINI_MODEL`: optional; defaults to `gemini-flash-latest`.
+- If the key is missing, Gemini fails or takes over 25 seconds, onboarding falls back to the built-in occupation blueprints, says so, and offers "Try AI again".
+
+Code: `src/lib/gemini.ts` (prompt, schema, clean-up), `src/app/api/plan/route.ts` (validation, CORS), `src/lib/ai.ts` (client + fallback).
+
+## Android app (Capacitor)
+
+The same code ships as an Android app. `npm run build:mobile` makes a static export in `out/`. That build turns off Cache Components and leaves out `route.ts` files, since static exports can't run them. Capacitor wraps the export, and the app calls your deployed web server for `/api/plan`.
+
+Requirements: **Node 24+** for the Capacitor CLI, JDK 21, and the Android SDK (Android Studio installs it).
+
+```bash
+NEXT_PUBLIC_API_BASE=https://your-deployment.example npm run cap:sync
+npm run cap:open       # opens Android Studio; run on a device or emulator
+npm run android:apk    # or build a debug APK from the command line
+```
+
+In the app, `/` goes straight to sign-up, onboarding or the dashboard instead of the marketing page.
+
+### Transaction detection
+
+The Android app can pick up transactions from bank and fintech apps automatically:
+
+- `BankNotificationService` (a `NotificationListenerService`) reads posted notifications once the user grants **notification access** (Settings → Transaction detection → Turn on). Bank SMS alerts are covered too, because the Messages app shows them as notifications, so no SMS permission is needed.
+- On the phone, a notification is kept only if it has a money amount **and** a transaction word (debit, credit, sent, received…). Everything else is dropped in memory. Chat, social and email apps are never read. Kept alerts wait in a small on-device queue (`AlertStore`).
+- The app imports the queue on launch, on resume and live while open. `src/lib/detect.ts` parses each alert: direction, amount, counterparty and balance. It ignores OTPs, failed transfers, payment requests and loan offers. Each result appears in a "Detected from your bank alerts" inbox on Home and Activity.
+- Nothing is recorded automatically. The user taps **Pick a wallet**, which opens the spend sheet pre-filled so overspend handling still applies, or **Add to Main Wallet** for money in. They can also dismiss an alert or mute its source.
+
+Limits: Android only (iOS and browsers don't let apps read other apps' notifications or SMS), and only alerts that appear as notifications. Before publishing on Google Play, add a prominent in-app disclosure and a privacy policy covering notification access.
+
+Native code: `android/app/src/main/java/com/rayfolio/app/detect/`. JS bridge: `src/lib/native/detector.ts`.
 
 ## What's in it
 
@@ -20,7 +59,7 @@ No backend or API keys needed. Data is stored in the browser (`localStorage`, ke
 | --- | --- |
 | `/` | Marketing site: hero, manifesto, 4-step method, feature bento, score explainer, plans, FAQ |
 | `/signup`, `/signin` | Account (stage 1 of 6) |
-| `/onboarding` | AI allocation from **two questions** (budget + occupation) → plan review → validation → plan setup |
+| `/onboarding` | Gemini allocation from budget + occupation (+ optional context) → plan review → validation → plan setup |
 | `/app` | Dashboard: balance, discipline score, next step, wallets, spending, activity |
 | `/app/wallets` | Fund, spend, move, edit wallets & sub-wallets, "Fund to plan" |
 | `/app/transactions` | Filterable ledger with statuses, CSV export |
@@ -29,7 +68,8 @@ No backend or API keys needed. Data is stored in the browser (`localStorage`, ke
 | `/app/exchange` | Zero-fee inter-account exchange + 8-currency calculator |
 | `/app/insights` | Discipline Score pillars, proactive guidance, anti-gaming rules |
 | `/app/coach` | Offline behavioural coach (RF) |
-| `/app/settings` | Profile, accounts, subscription tiers, reset |
+| `/app/settings` | Profile, accounts, transaction detection, subscription tiers, reset |
+| `POST /api/plan` | Gemini wallet planner (server only) |
 | `/new-account` | Add another account (any currency) / recalibrate with AI |
 
 Rules from the original spec that are kept:
@@ -47,16 +87,21 @@ src/
   app/                 routes (see table above)
   components/
     landing/           Nav, Hero, Sections (marketing site)
-    app/               Shell (sidebar/topbar), Actions (all money modals), bits
-    Onboarding.tsx     the 2-question AI allocation flow
+    app/               Shell (sidebar, top bar, phone tab bar), Actions (money sheets), Detection, bits
+    Onboarding.tsx     the AI allocation flow
     AuthShell.tsx      split-screen auth layout
-    ui.tsx             design-system primitives (Reveal, SplitLines, Magnetic, Tilt, ScoreRing…)
+    NativeEntry.tsx    in the Android app, skips the marketing page
+    ui.tsx             design-system primitives (IconTile, ScoreRing, Card, Modal…)
   lib/
     store.tsx          state + actions, persisted to localStorage
     allocation.ts      occupation blueprints, plan generation & validation
+    ai.ts, gemini.ts   Gemini planner (client with fallback / server)
+    detect.ts          bank-alert parser (+ detect.test.ts)
+    native/detector.ts bridge to the Android TransactionDetector plugin
     score.ts           Financial Discipline Score pillars
     coach.ts           offline guidance engine
     currency.ts, plans.ts, types.ts
+android/               Capacitor Android project (detect/ holds the notification listener + plugin)
 ```
 
 ## Design direction

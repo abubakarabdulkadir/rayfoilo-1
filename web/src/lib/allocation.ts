@@ -2,7 +2,13 @@ import type { Wallet } from "./types";
 
 export const uid = (p = "id") => `${p}_${Math.random().toString(36).slice(2, 9)}`;
 
-type Blueprint = { name: string; icon: string; color: string; pct: number; subs: [string, number][] };
+export type Blueprint = { name: string; icon: string; color: string; pct: number; subs: [string, number][]; reason?: string };
+
+/** Flat palette used for wallets, in order. */
+export const WALLET_PALETTE = ["#00E599", "#7CD9DB", "#C4F27A", "#FFD23F", "#FFAB8A", "#9AD4FF", "#9DF0CF"];
+
+/** Icon keys the UI can draw (see ICONS in components/ui.tsx). */
+export const ICON_KEYS = ["home", "food", "bus", "book", "data", "piggy", "sparkles", "shield", "laptop", "chart", "receipt", "megaphone", "users", "car", "leaf", "wallet", "bank", "cart", "heart", "gift", "pill", "target", "plane", "grad", "gem"] as const;
 
 /*
  * Occupation archetypes for the 2-question AI allocation (budget + occupation).
@@ -75,7 +81,7 @@ export function archetypeFor(occupation: string) {
 }
 
 /** Split `total` across weights so the parts are integers that sum exactly to total. */
-function split(total: number, weights: number[]) {
+export function split(total: number, weights: number[]) {
   const sum = weights.reduce((a, b) => a + b, 0);
   const raw = weights.map((w) => (total * w) / sum);
   const out = raw.map(Math.floor);
@@ -87,10 +93,14 @@ function split(total: number, weights: number[]) {
 
 /** `makeId` lets render-time callers (the landing calculator) use deterministic ids. */
 export function generatePlan(budget: number, occupation: string, makeId: (prefix: string) => string = uid): Wallet[] {
-  const bp = archetypeFor(occupation)?.wallets ?? DEFAULT;
-  const amounts = split(budget, bp.map((b) => b.pct));
+  return planFromBlueprints(budget, archetypeFor(occupation)?.wallets ?? DEFAULT, makeId);
+}
+
+/** Turn percentage blueprints (offline archetypes or Gemini's answer) into wallets whose amounts sum exactly to the budget. */
+export function planFromBlueprints(budget: number, bp: Blueprint[], makeId: (prefix: string) => string = uid): Wallet[] {
+  const amounts = split(budget, bp.map((b) => Math.max(1, b.pct)));
   return bp.map((b, i) => {
-    const subAmounts = split(amounts[i], b.subs.map((s) => s[1]));
+    const subAmounts = b.subs.length ? split(amounts[i], b.subs.map((s) => Math.max(1, s[1]))) : [];
     return {
       id: makeId("w"),
       name: b.name,
@@ -98,6 +108,7 @@ export function generatePlan(budget: number, occupation: string, makeId: (prefix
       color: b.color,
       planned: amounts[i],
       balance: 0,
+      ...(b.reason ? { reason: b.reason } : {}),
       subwallets: b.subs.map(([name], j) => ({ id: makeId("s"), name, planned: subAmounts[j], balance: 0 })),
     };
   });

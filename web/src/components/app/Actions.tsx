@@ -7,8 +7,8 @@ import { useStore } from "@/lib/store";
 import type { Frequency } from "@/lib/types";
 
 type Kind =
-  | { k: "deposit" }
-  | { k: "spend"; walletId?: string }
+  | { k: "deposit"; amount?: number; label?: string; detectedId?: string }
+  | { k: "spend"; walletId?: string; amount?: number; label?: string; detectedId?: string }
   | { k: "move"; fromId?: string }
   | { k: "fund"; walletId?: string }
   | { k: "goal" }
@@ -25,8 +25,8 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={setM}>
       {children}
-      {m?.k === "deposit" && <Deposit onClose={close} />}
-      {m?.k === "spend" && <Spend onClose={close} walletId={m.walletId} onOver={(walletId, amount) => setM({ k: "overspend", walletId, amount })} />}
+      {m?.k === "deposit" && <Deposit onClose={close} amount={m.amount} label={m.label} detectedId={m.detectedId} />}
+      {m?.k === "spend" && <Spend onClose={close} walletId={m.walletId} amount={m.amount} label={m.label} detectedId={m.detectedId} onOver={(walletId, amount) => setM({ k: "overspend", walletId, amount })} />}
       {m?.k === "move" && <Move onClose={close} fromId={m.fromId} />}
       {m?.k === "fund" && <Fund onClose={close} walletId={m.walletId} />}
       {m?.k === "goal" && <NewGoal onClose={close} />}
@@ -98,10 +98,12 @@ function WalletPick({ value, onChange, exclude, showBalance = true }: { value: s
 
 /* ---------- modals ---------- */
 
-function Deposit({ onClose }: { onClose: () => void }) {
+type Prefill = { amount?: number; label?: string; detectedId?: string };
+
+function Deposit({ onClose, amount, label: initialLabel, detectedId }: { onClose: () => void } & Prefill) {
   const { acc, actions, sym, fmt } = useAcc();
-  const [amt, setAmt] = useState(0);
-  const [label, setLabel] = useState("");
+  const [amt, setAmt] = useState(amount ?? 0);
+  const [label, setLabel] = useState(initialLabel ?? "");
   const [autoJob, setAutoJob] = useState(true);
   return (
     <Modal open onClose={onClose} title="Add money" kicker="Record an inflow">
@@ -111,6 +113,7 @@ function Deposit({ onClose }: { onClose: () => void }) {
           e.preventDefault();
           if (amt <= 0) return;
           actions.deposit(amt, label || "Deposit to Main Wallet");
+          if (detectedId) actions.dropDetected(detectedId);
           if (autoJob) setTimeout(() => actions.fundAll(), 0);
           onClose();
         }}
@@ -140,12 +143,12 @@ function Deposit({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Spend({ onClose, walletId, onOver }: { onClose: () => void; walletId?: string; onOver: (id: string, amt: number) => void }) {
+function Spend({ onClose, walletId, onOver, amount, label: initialLabel, detectedId }: { onClose: () => void; walletId?: string; onOver: (id: string, amt: number) => void } & Prefill) {
   const { acc, actions, sym, fmt } = useAcc();
   const [wid, setWid] = useState(walletId ?? acc.wallets[0]?.id ?? "");
   const [sub, setSub] = useState("");
-  const [amt, setAmt] = useState(0);
-  const [label, setLabel] = useState("");
+  const [amt, setAmt] = useState(amount ?? 0);
+  const [label, setLabel] = useState(initialLabel ?? "");
   const w = acc.wallets.find((x) => x.id === wid);
   return (
     <Modal open onClose={onClose} title="Record spending" kicker="Deduct">
@@ -155,6 +158,7 @@ function Spend({ onClose, walletId, onOver }: { onClose: () => void; walletId?: 
           e.preventDefault();
           if (!w || amt <= 0) return;
           const over = actions.spend(w.id, amt, label, sub || undefined);
+          if (detectedId) actions.dropDetected(detectedId);
           if (over > 0) onOver(w.id, over);
           else onClose();
         }}

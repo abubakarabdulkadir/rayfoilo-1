@@ -11,17 +11,19 @@ import { useStore } from "@/lib/store";
 export default function SignUp() {
   const { actions } = useStore();
   const router = useRouter();
-  const [f, setF] = useState({ firstName: "", lastName: "", email: "", password: "", confirm: "", agree: false });
+  const [f, setF] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", confirm: "", agree: false });
   const [err, setErr] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!f.firstName.trim() || !f.email.includes("@")) return setErr("Add your first name and a valid email.");
-    if (f.password.length < 6) return setErr("Use a password of at least 6 characters.");
+    if (!f.firstName.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErr("Add your first name and a valid email.");
+    const phone = f.phone.replace(/[\s-]/g, "");
+    if (phone && !/^(\+?234|0)[789][01]\d{8}$/.test(phone)) return setErr("Enter a Nigerian mobile number, e.g. 0803 123 4567.");
+    if (f.password.length < 8) return setErr("Use a password of at least 8 characters.");
     if (f.password !== f.confirm) return setErr("Passwords don't match.");
     if (!f.agree) return setErr("Please accept the Terms and Privacy Policy.");
-    actions.signUp({ firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim() });
+    actions.signUp({ firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), ...(phone ? { phone } : {}) });
     router.push("/onboarding");
   }
 
@@ -41,6 +43,9 @@ export default function SignUp() {
         </div>
         <Field label="Email">
           <input className={inputCls} type="email" value={f.email} onChange={set("email")} autoComplete="email" />
+        </Field>
+        <Field label="Phone number (optional)" hint="Used for account recovery. We never share it.">
+          <input className={inputCls} type="tel" inputMode="tel" value={f.phone} onChange={set("phone")} autoComplete="tel" placeholder="0803 123 4567" />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
           <Field label="Password">

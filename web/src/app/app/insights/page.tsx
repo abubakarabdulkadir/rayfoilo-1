@@ -47,7 +47,7 @@ export default function Insights() {
                   <span className="heading tabular">{p.value}<span className="text-fg-3">/{p.max}</span></span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-subtle">
-                  <motion.div className="h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${(p.value / p.max) * 100}%` }} transition={{ delay: i * 0.06, duration: 1, ease: [0.16, 1, 0.3, 1] }} />
+                  <motion.div className="h-full rounded-full bg-mint" initial={{ width: 0 }} animate={{ width: `${(p.value / p.max) * 100}%` }} transition={{ delay: i * 0.06, duration: 1, ease: [0.16, 1, 0.3, 1] }} />
                 </div>
                 <div className="mt-1 text-xs text-fg-3">{p.hint}</div>
               </div>
@@ -93,7 +93,7 @@ export default function Insights() {
               {[["Trade-offs", acc.stats.reallocations], ["Exceptions", acc.stats.exceptions], ["Overspends", acc.stats.overspends]].map(([l, v]) => (
                 <div key={l} className="rounded-2xl bg-subtle py-3">
                   <div className="heading text-2xl">{v}</div>
-                  <div className="text-sm font-medium text-[10px] text-fg-3">{l}</div>
+                  <div className="text-xs font-medium text-fg-3">{l}</div>
                 </div>
               ))}
             </div>

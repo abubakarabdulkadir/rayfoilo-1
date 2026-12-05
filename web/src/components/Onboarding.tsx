@@ -1,21 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, RotateCw, Sparkles, Trash2, WifiOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, Button, IconTile, Logo, chipCls, cn, inputCls } from "@/components/ui";
-import { BUDGET_SUGGESTIONS, OCCUPATION_SUGGESTIONS, archetypeFor, generatePlan, uid, validatePlan } from "@/lib/allocation";
+import { BUDGET_SUGGESTIONS, OCCUPATION_SUGGESTIONS, uid, validatePlan } from "@/lib/allocation";
+import { planWithAI, type PlanResult } from "@/lib/ai";
 import { CURRENCIES, CURRENCY_CODES, money, type Currency } from "@/lib/currency";
 import { PLANS } from "@/lib/plans";
 import { useStore } from "@/lib/store";
 import type { Account, Wallet } from "@/lib/types";
 
-type Step = "budget" | "occupation" | "thinking" | "review" | "validate" | "plan";
-const STAGE: Record<Step, number> = { budget: 2, occupation: 2, thinking: 2, review: 3, validate: 4, plan: 5 };
+type Step = "budget" | "occupation" | "context" | "thinking" | "review" | "validate" | "plan";
+const STAGE: Record<Step, number> = { budget: 2, occupation: 2, context: 2, thinking: 2, review: 3, validate: 4, plan: 5 };
 const STAGE_NAME = ["", "Account", "AI allocation", "Plan review", "Validation", "Plan setup", "Dashboard"];
 
 const ease = [0.16, 1, 0.3, 1] as const;
+
+const CONTEXT_CHIPS = ["Pays rent", "Supports family", "Has children in school", "Paying off debt", "Irregular income", "Runs a generator", "Commutes daily", "Saving for something big"];
 
 export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
   const router = useRouter();
@@ -28,6 +31,9 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
   const [kind, setKind] = useState<Account["kind"]>("Personal");
   const [currency, setCurrency] = useState<Currency>("NGN");
   const [tier, setTier] = useState(state.plan);
+  const [context, setContext] = useState<string[]>([]);
+  const [notes, setNotes] = useState("");
+  const [ai, setAi] = useState<Omit<PlanResult, "wallets"> | null>(null);
 
   useEffect(() => {
     if (state.hydrated && !state.user) router.replace("/signup");
@@ -35,12 +41,19 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
 
   useEffect(() => {
     if (step !== "thinking") return;
-    const t = setTimeout(() => {
-      setWallets(generatePlan(budget, occupation));
+    let live = true;
+    const minWait = new Promise((r) => setTimeout(r, 1400));
+    Promise.all([planWithAI({ budget, currency, occupation: occupation.trim(), context, notes: notes.trim() }), minWait]).then(([res]) => {
+      if (!live) return;
+      const { wallets: ws, ...meta } = res;
+      setWallets(ws);
+      setAi(meta);
       setStep("review");
-    }, 2200);
-    return () => clearTimeout(t);
-  }, [step, budget, occupation]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [step, budget, currency, occupation, context, notes]);
 
   const v = useMemo(() => validatePlan(budget, wallets), [budget, wallets]);
   const sym = CURRENCIES[currency].symbol;
@@ -59,7 +72,7 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
   }
 
   const stage = STAGE[step];
-  const back = { budget: null, occupation: "budget", thinking: null, review: "occupation", validate: "review", plan: "validate" }[step] as Step | null;
+  const back = { budget: null, occupation: "budget", context: "occupation", thinking: null, review: "context", validate: "review", plan: "validate" }[step] as Step | null;
 
   return (
     <div className="min-h-dvh bg-paper text-fg">
@@ -149,7 +162,7 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
                 id="f-occ"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (occupation.trim()) setStep("thinking");
+                  if (occupation.trim()) setStep("context");
                 }}
                 className="mt-8"
               >
@@ -171,7 +184,42 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
               </form>
               <Footer>
                 <Button size="lg" variant="dark" type="submit" form="f-occ" disabled={!occupation.trim()} className="w-full sm:w-auto">
-                  <Sparkles size={18} /> Design my wallets
+                  Continue <ArrowRight size={18} />
+                </Button>
+              </Footer>
+            </Panel>
+          )}
+
+          {step === "context" && (
+            <Panel key="context">
+              <Kicker>Optional · helps the AI</Kicker>
+              <H small>Anything the AI should know?</H>
+              <p className="mt-3 max-w-xl text-fg-2">Pick what applies. Gemini uses it to shape your wallets. Skip it if you like.</p>
+              <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="About you">
+                {CONTEXT_CHIPS.map((c) => {
+                  const on = context.includes(c);
+                  return (
+                    <button type="button" key={c} aria-pressed={on} onClick={() => setContext(on ? context.filter((x) => x !== c) : [...context, c])} className={cn(chipCls(on), "h-11 px-4")}>
+                      {on && <Check size={14} strokeWidth={3} className="-ml-1 mr-1 inline" />}
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="mt-6 block max-w-2xl">
+                <span className="mb-2 block text-sm font-semibold">In your own words (optional)</span>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value.slice(0, 500))}
+                  rows={3}
+                  placeholder="e.g. Rent is ₦80k, I send ₦30k home, and I want to buy a laptop by December."
+                  className="w-full resize-none rounded-2xl border-2 border-ink-800/10 bg-white px-4 py-3 text-[15px] outline-none placeholder:text-fg-3/70 focus:border-ink-800"
+                />
+                <span className="mt-1 block text-xs text-fg-3">Don&apos;t include account numbers or passwords.</span>
+              </label>
+              <Footer>
+                <Button size="lg" variant="dark" onClick={() => setStep("thinking")} className="w-full sm:w-auto">
+                  <Sparkles size={18} /> Design my plan with AI
                 </Button>
               </Footer>
             </Panel>
@@ -185,11 +233,11 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
                     <motion.span key={c} className="w-5 rounded-t-lg" style={{ background: c }} initial={{ height: 12 }} animate={{ height: [12, 40 + i * 10, 24 + ((i * 17) % 50)] }} transition={{ duration: 1.4, delay: i * 0.12, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
                   ))}
                 </div>
-                <Kicker>Designing your wallets</Kicker>
+                <Kicker>Gemini is designing your wallets</Kicker>
                 <h2 className="heading mt-3 text-3xl sm:text-5xl">
                   {occupation} on {money(budget, currency)}
                 </h2>
-                <p className="mt-3 text-fg-2">{archetypeFor(occupation) ? `Using the ${archetypeFor(occupation)!.label.toLowerCase()} blueprint.` : "Building a balanced custom plan."}</p>
+                <p className="mt-3 text-fg-2">{context.length ? `Taking into account: ${context.join(", ").toLowerCase()}.` : "Balancing needs, savings and a buffer."}</p>
               </div>
             </Panel>
           )}
@@ -199,6 +247,25 @@ export function Onboarding({ addAccount = false }: { addAccount?: boolean }) {
               <Kicker>Your plan</Kicker>
               <H small>Here&apos;s where your money goes.</H>
               <p className="mt-3 max-w-xl text-fg-2">Rename wallets and change amounts. These are plans, not cash: balances only move when you add or fund money.</p>
+
+              {ai && (
+                <div className={cn("mt-5 flex gap-3 rounded-2xl p-4", ai.source === "gemini" ? "bg-ink-800 text-white" : "bg-sun/40")}>
+                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", ai.source === "gemini" ? "bg-mint text-ink-900" : "bg-white/70")}>
+                    {ai.source === "gemini" ? <Sparkles size={17} /> : <WifiOff size={17} />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">{ai.source === "gemini" ? "Designed by Gemini" : "Offline plan"}</div>
+                    <p className={cn("mt-0.5 text-sm", ai.source === "gemini" ? "text-white/80" : "text-ink-800/80")}>
+                      {ai.source === "gemini" ? ai.summary || "Built around your occupation and what you told us." : "The AI planner isn't available right now, so this plan uses RAYFOLIO's built-in blueprint for your occupation. You can still edit everything."}
+                    </p>
+                    {ai.source === "offline" && (
+                      <button onClick={() => setStep("thinking")} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-ink-800 px-4 text-sm font-semibold text-white">
+                        <RotateCw size={14} /> Try AI again
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
                 <Stat label="Budget" value={money(budget, currency, { compact: true })} />
@@ -401,6 +468,7 @@ function WalletEditor({ w, sym, onChange, onDelete }: { w: Wallet; sym: string; 
           <Trash2 size={17} />
         </button>
       </div>
+      {w.reason && <p className="mt-2 text-sm leading-snug text-fg-2">{w.reason}</p>}
       <div className="mt-3 flex items-center rounded-xl border-2 border-ink-800/10 px-3 focus-within:border-ink-800">
         <span className="font-semibold text-fg-3">{sym}</span>
         <input inputMode="numeric" value={w.planned.toLocaleString()} onChange={(e) => onChange({ ...w, planned: num(e.target.value) })} className="heading h-12 w-full min-w-0 bg-transparent pl-1.5 text-xl tabular outline-none" aria-label={`${w.name} amount`} />
