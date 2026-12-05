@@ -6,12 +6,12 @@ This is a ground-up redesign of `../rayfolio_complete_project` (a single 600 KB 
 
 ## Run it
 
-The app talks to the RAYFOLIO API in [`../backend`](../backend/README.md) for accounts, sync, AI and payments. Start it first:
+The app uses the Supabase backend in [`../backend`](../backend/README.md) for accounts, sync, AI and payments. Start it first (needs the Supabase CLI and Docker), or point `.env.local` at a hosted project:
 
 ```bash
-cd ../backend && npm install && npm run dev   # http://localhost:4000
+cd ../backend && supabase start && supabase functions serve api
 cd ../web && npm install
-cp .env.example .env.local   # NEXT_PUBLIC_API_BASE, defaults to http://localhost:4000
+cp .env.example .env.local   # NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (printed by supabase start)
 npm run dev                  # http://localhost:3000
 npm run build && npm start
 npm test                     # bank-alert parser tests
@@ -19,8 +19,8 @@ npm test                     # bank-alert parser tests
 
 ## Accounts, sync and payments
 
-- **Accounts:** sign-up and sign-in are real accounts on the API (`src/lib/api.ts`). The session token is kept on the device.
-- **Data:** stays on the device (`localStorage`, key `rayfolio:v3`) so the app works offline. `src/lib/sync.ts` backs it up and keeps devices in step:
+- **Accounts:** Supabase Auth (`src/lib/supabase.ts`, `src/lib/api.ts`). Sign-up sends a confirmation email whose link lands on `/signin` and signs the user in. "Forgot password?" emails a link to `/reset-password`. Changing the password in Settings signs out other devices. The session is kept on the device (`rayfolio:auth`).
+- **Data:** stays on the device (`localStorage`, key `rayfolio:v3`) so the app works offline. `src/lib/sync.ts` backs it up to the `vaults` table (read under Row Level Security, written with the `save_vault` RPC) and keeps devices in step:
   - It pulls after sign-in and on focus or resume, and pushes changes after a short pause.
   - On a conflict the server copy wins, and the user is told.
   - Bank alerts detected on Android are never uploaded.
@@ -31,7 +31,7 @@ npm test                     # bank-alert parser tests
   - Paystack brings the user back to `/billing`, which confirms the payment.
   - Settings shows renewal status and offers card updates and cancellation.
   - The plan itself always comes from the server.
-- **Exchange rates:** come from the API (`/v1/fx`) when it can be reached.
+- **Exchange rates:** come from the `api` Edge Function (`/v1/fx`) when it can be reached.
 
 ## AI (Grok)
 
@@ -41,16 +41,17 @@ Onboarding asks for the monthly budget, occupation and, optionally, a few facts 
 - **Coach:** the RF coach (`/app/coach`) sends a compact summary of the active account (score, wallets, goals, spending by category) and gets a reply from Grok.
 - **Fallbacks:** if the API or Grok is unavailable, the built-in occupation blueprints and the offline coach answer instead, so nothing dead-ends. Daily limits depend on the plan.
 
-Code: `src/lib/ai.ts` (planner + fallback), `src/lib/coach.ts` (offline coach + snapshot). Prompts and schemas live in `backend/src/services`.
+Code: `src/lib/ai.ts` (planner + fallback), `src/lib/coach.ts` (offline coach + snapshot). Prompts and schemas live in `backend/supabase/functions/api/services`.
 
 ## Android app (Capacitor)
 
-The same code ships as an Android app. `npm run build:mobile` makes a static export in `out/`. That build turns off Cache Components and leaves out `route.ts` files, since static exports can't run them. Capacitor wraps the export. The app calls the RAYFOLIO API at `NEXT_PUBLIC_API_BASE` (use your deployed https API).
+The same code ships as an Android app. `npm run build:mobile` makes a static export in `out/`. That build turns off Cache Components and leaves out `route.ts` files, since static exports can't run them. Capacitor wraps the export. The app talks to your hosted Supabase project (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Email links open the website (`NEXT_PUBLIC_SITE_URL`); after confirming, the user logs in in the app.
 
 Requirements: **Node 24+** for the Capacitor CLI, JDK 21, and the Android SDK (Android Studio installs it).
 
 ```bash
-NEXT_PUBLIC_API_BASE=https://api.your-domain.example npm run cap:sync
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
+  NEXT_PUBLIC_SITE_URL=https://your-site.example npm run cap:sync
 npm run cap:open       # opens Android Studio; run on a device or emulator
 npm run android:apk    # or build a debug APK from the command line
 ```
@@ -74,7 +75,8 @@ Repository settings (Settings → Secrets and variables → Actions), all option
 
 | Name | Kind | Purpose |
 | --- | --- | --- |
-| `API_BASE` | variable | URL of the deployed web app, used by the APK for AI onboarding. Without it the app uses the offline planner. |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | The Supabase project the APK uses. The key is public by design; RLS protects the data. |
+| `SITE_URL` | variable | The deployed website, for email confirmation and reset links. |
 | `ANDROID_KEYSTORE_BASE64` | secret | `base64 -w0 upload.jks`. Without it the release APK is unsigned. |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secrets | Keystore credentials |
 
@@ -135,7 +137,8 @@ src/
     ui.tsx             design-system primitives (IconTile, ScoreRing, Card, Modal…)
   lib/
     store.tsx          state + actions, persisted to localStorage
-    api.ts             client for the RAYFOLIO API (../backend)
+    supabase.ts        Supabase client
+    api.ts             auth, vault sync and the `api` Edge Function (../backend)
     sync.ts            cloud sync of accounts between devices
     billing.ts         Paystack checkout
     allocation.ts      occupation blueprints, plan generation & validation

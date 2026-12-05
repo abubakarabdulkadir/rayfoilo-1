@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AuthShell } from "@/components/AuthShell";
-import { api, ApiError, getToken } from "@/lib/api";
+import { api, ApiError, hasSession } from "@/lib/api";
 import { useStore } from "@/lib/store";
 
 /** Paystack sends customers here after checkout (?reference=…). */
@@ -33,7 +33,7 @@ function Confirm() {
       .then(async (r) => {
         if (!live) return;
         if (r.status === "success") {
-          if (getToken()) await api.me().then((m) => actions.setBilling(m.plan)).catch(() => {});
+          if (hasSession()) await api.me().then((m) => actions.setBilling(m.plan)).catch(() => {});
           setResult({ ok: true, title: `You're on ${r.tier}`, body: "Payment received. Your plan renews monthly; cancel any time in Settings." });
         } else setResult({ ok: false, title: "Payment not completed", body: r.status === "abandoned" ? "Checkout was closed before paying. Nothing was charged." : "Paystack didn't confirm this payment. Nothing changed on your plan." });
       })
@@ -45,7 +45,7 @@ function Confirm() {
 
   if (!reference) return <Status kind="error" title="No payment to confirm" body="This page is where Paystack sends you after checkout." />;
   if (!result) return <Status kind="wait" title="Confirming your payment…" />;
-  return <Status kind={result.ok ? "ok" : "error"} title={result.title} body={result.body} signedIn={!!getToken()} />;
+  return <Status kind={result.ok ? "ok" : "error"} title={result.title} body={result.body} signedIn={!!hasSession()} />;
 }
 
 function Status({ kind, title, body, signedIn }: { kind: "wait" | "ok" | "error"; title: string; body?: string; signedIn?: boolean }) {

@@ -3,7 +3,7 @@
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { api, ApiError, getToken, type VaultData } from "./api";
+import { api, ApiError, hasSession, type VaultData } from "./api";
 import { applyRates } from "./currency";
 import { hashOf, syncedData, useStore } from "./store";
 import type { State } from "./types";
@@ -22,7 +22,7 @@ export function useCloudSync() {
     ref.current = state;
   });
   const busy = useRef(false);
-  const signedIn = state.hydrated && !!state.user && !!getToken();
+  const signedIn = state.hydrated && !!state.user && hasSession();
 
   const localHash = useMemo(() => hashOf(syncedData(state)), [state]);
   const dirty = signedIn && localHash !== state.sync.hash;

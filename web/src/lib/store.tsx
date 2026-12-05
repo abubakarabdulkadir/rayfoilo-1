@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { uid } from "./allocation";
 import { useCloudSync } from "./sync";
-import { api, clearToken, getToken, setToken, type ServerPlan, type ServerUser, type Session, type VaultData } from "./api";
+import { api, hasSession, type ServerPlan, type ServerUser, type Session, type VaultData } from "./api";
 import { convert, type Currency } from "./currency";
 import type { Detected } from "./detect";
 import type { Account, Frequency, Notice, State, TxStatus, TxType, User, Wallet } from "./types";
@@ -50,7 +50,7 @@ function useStoreImpl() {
       const raw = localStorage.getItem(KEY);
       if (raw) next = { ...initial, ...(JSON.parse(raw) as State) };
       // Profiles from before accounts existed have no session: sign in again (their data is kept and uploaded on first sign-in).
-      if (next.user && !getToken()) next = { ...next, user: null };
+      if (next.user && !hasSession()) next = { ...next, user: null };
     } catch {
       /* corrupted storage — start fresh */
     }
@@ -88,7 +88,6 @@ function useStoreImpl() {
     () => ({
       /** After sign-up / sign-in. A different person on this device starts from a clean slate. */
       startSession(session: Session) {
-        setToken(session.token);
         update((s) => {
           const sameUser = !s.user || s.user.email === session.user.email || (!s.user.id && s.sync.version === 0);
           if (!sameUser) Object.assign(s, { ...initial, hydrated: true });
@@ -109,14 +108,14 @@ function useStoreImpl() {
         });
       },
       /** Signs out and clears this device. Data stays safe on the server. */
-      signOut(opts: { local?: boolean } = {}) {
-        if (!opts.local) void api.signout().catch(() => {});
-        clearToken();
+      signOut(_opts: { local?: boolean } = {}) {
+        void _opts;
+        void api.signout().catch(() => {});
         localStorage.removeItem(KEY);
         setState({ ...initial, hydrated: true });
       },
       resetAll() {
-        clearToken();
+        void api.signout().catch(() => {});
         localStorage.removeItem(KEY);
         setState({ ...initial, hydrated: true });
       },
