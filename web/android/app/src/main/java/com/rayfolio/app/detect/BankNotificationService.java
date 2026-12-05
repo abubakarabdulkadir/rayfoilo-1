@@ -48,7 +48,7 @@ public class BankNotificationService extends NotificationListenerService {
 
     private void handle(StatusBarNotification sbn) throws JSONException {
         String pkg = sbn.getPackageName();
-        if (pkg == null || pkg.equals(getPackageName()) || NEVER.contains(pkg)) return;
+        if (pkg == null || pkg.equals(getPackageName()) || isExcluded(pkg)) return;
         if (AlertStore.muted(this).contains(pkg)) return;
 
         Notification n = sbn.getNotification();
@@ -60,7 +60,7 @@ public class BankNotificationService extends NotificationListenerService {
         CharSequence big = x.getCharSequence(Notification.EXTRA_BIG_TEXT);
         String text = str(big != null ? big : x.getCharSequence(Notification.EXTRA_TEXT));
         String all = title + " " + text;
-        if (text.isEmpty() || !AMOUNT.matcher(all).find() || !WORD.matcher(all).find()) return;
+        if (text.isEmpty() || !looksLikeTransaction(all)) return;
 
         JSONObject o = new JSONObject();
         // Same text re-posted within a minute (a notification update) counts once;
@@ -72,6 +72,16 @@ public class BankNotificationService extends NotificationListenerService {
         o.put("text", text);
         o.put("postedAt", sbn.getPostTime());
         AlertStore.add(this, o);
+    }
+
+    /** Cheap on-device gate: an amount AND a transaction word. The real parsing happens in the app (src/lib/detect.ts). */
+    static boolean looksLikeTransaction(String s) {
+        return s != null && AMOUNT.matcher(s).find() && WORD.matcher(s).find();
+    }
+
+    /** Conversations are never inspected. */
+    static boolean isExcluded(String pkg) {
+        return NEVER.contains(pkg);
     }
 
     private String label(String pkg) {

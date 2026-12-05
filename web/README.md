@@ -40,6 +40,24 @@ npm run android:apk    # or build a debug APK from the command line
 
 In the app, `/` goes straight to sign-up, onboarding or the dashboard instead of the marketing page.
 
+### CI: GitHub Actions
+
+`.github/workflows/web-and-android.yml` runs on pushes and pull requests that touch `web/`:
+
+1. **Web:** `tsc`, ESLint, the parser tests and `next build`.
+2. **Android:** static export, `cap sync`, native unit tests (`BankNotificationFilterTest`), then a **debug APK**, uploaded as a workflow artifact (`rayfolio-debug-…`).
+3. **Tags `v*`** (e.g. `git tag v1.0.0 && git push --tags`) also build a **release APK** and attach both APKs to a GitHub Release. `versionCode` is the run number; `versionName` is the tag.
+
+Repository settings (Settings → Secrets and variables → Actions), all optional:
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `API_BASE` | variable | URL of the deployed web app, used by the APK for AI onboarding. Without it the app uses the offline planner. |
+| `ANDROID_KEYSTORE_BASE64` | secret | `base64 -w0 upload.jks`. Without it the release APK is unsigned. |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secrets | Keystore credentials |
+
+To create a keystore: `keytool -genkeypair -keystore upload.jks -alias rayfolio -keyalg RSA -keysize 2048 -validity 10000`. Keep it safe; Play Store updates must be signed with the same key.
+
 ### Transaction detection
 
 The Android app can pick up transactions from bank and fintech apps automatically:
