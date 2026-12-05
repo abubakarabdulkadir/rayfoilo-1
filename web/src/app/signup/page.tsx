@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button, Field, inputCls } from "@/components/ui";
+import { api, ApiError } from "@/lib/api";
 import { useStore } from "@/lib/store";
 
 export default function SignUp() {
@@ -13,9 +14,10 @@ export default function SignUp() {
   const router = useRouter();
   const [f, setF] = useState({ firstName: "", lastName: "", email: "", phone: "", password: "", confirm: "", agree: false });
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.firstName.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setErr("Add your first name and a valid email.");
     const phone = f.phone.replace(/[\s-]/g, "");
@@ -23,8 +25,16 @@ export default function SignUp() {
     if (f.password.length < 8) return setErr("Use a password of at least 8 characters.");
     if (f.password !== f.confirm) return setErr("Passwords don't match.");
     if (!f.agree) return setErr("Please accept the Terms and Privacy Policy.");
-    actions.signUp({ firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), ...(phone ? { phone } : {}) });
-    router.push("/onboarding");
+    setErr("");
+    setBusy(true);
+    try {
+      const session = await api.signup({ firstName: f.firstName.trim(), lastName: f.lastName.trim(), email: f.email.trim(), password: f.password, ...(phone ? { phone } : {}) });
+      actions.startSession(session);
+      router.push("/onboarding");
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+      setBusy(false);
+    }
   }
 
   return (
@@ -62,8 +72,8 @@ export default function SignUp() {
           </span>
         </label>
         {err && <p className="rounded-xl bg-red-500/8 px-4 py-3 text-sm text-red-600">{err}</p>}
-        <Button size="lg" className="w-full" type="submit">
-          Create account & start planning <ArrowRight size={18} />
+        <Button size="lg" className="w-full" type="submit" disabled={busy}>
+          {busy ? "Creating your account…" : "Create account & start planning"} <ArrowRight size={18} />
         </Button>
       </form>
       <p className="mt-8 text-center text-sm text-fg-2">

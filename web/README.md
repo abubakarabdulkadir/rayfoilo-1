@@ -6,34 +6,51 @@ This is a ground-up redesign of `../rayfolio_complete_project` (a single 600 KB 
 
 ## Run it
 
+The app talks to the RAYFOLIO API in [`../backend`](../backend/README.md) for accounts, sync, AI and payments. Start it first:
+
 ```bash
-npm install
-cp .env.example .env.local   # add GEMINI_API_KEY (optional, see below)
+cd ../backend && npm install && npm run dev   # http://localhost:4000
+cd ../web && npm install
+cp .env.example .env.local   # NEXT_PUBLIC_API_BASE, defaults to http://localhost:4000
 npm run dev                  # http://localhost:3000
 npm run build && npm start
 npm test                     # bank-alert parser tests
 ```
 
-Data is stored on the device (`localStorage`, key `rayfolio:v3`). The only server code is `POST /api/plan`, which calls Gemini for onboarding.
+## Accounts, sync and payments
 
-## AI onboarding (Gemini)
+- **Accounts:** sign-up and sign-in are real accounts on the API (`src/lib/api.ts`). The session token is kept on the device.
+- **Data:** stays on the device (`localStorage`, key `rayfolio:v3`) so the app works offline. `src/lib/sync.ts` backs it up and keeps devices in step:
+  - It pulls after sign-in and on focus or resume, and pushes changes after a short pause.
+  - On a conflict the server copy wins, and the user is told.
+  - Bank alerts detected on Android are never uploaded.
+- **Signing out:** clears the device.
+- **Old local data:** data saved before accounts existed is uploaded on the first sign-in.
+- **Plans:** Junior is free. Senior, Manager and Partner are monthly Paystack subscriptions:
+  - Pick one at the end of onboarding or in Settings to go to Paystack checkout (`src/lib/billing.ts`).
+  - Paystack brings the user back to `/billing`, which confirms the payment.
+  - Settings shows renewal status and offers card updates and cancellation.
+  - The plan itself always comes from the server.
+- **Exchange rates:** come from the API (`/v1/fx`) when it can be reached.
 
-Registration is a normal form (name, email, optional Nigerian phone number, password). Onboarding then asks for the monthly budget, occupation and, optionally, a few facts ("Pays rent", "Supports family"…) plus free text. The app sends these to `POST /api/plan`, which calls Gemini with a response schema. Gemini's answer comes back as 3–7 wallets with percentages, sub-wallets and a one-line reason for each. The server cleans up the answer (allowed icons only, unique names, percentages clamped), then the client turns the percentages into amounts that sum exactly to the budget.
+## AI (Grok)
 
-- `GEMINI_API_KEY`: server-only, never sent to the browser or the app. Get one from Google AI Studio.
-- `GEMINI_MODEL`: optional; defaults to `gemini-flash-latest`.
-- If the key is missing, Gemini fails or takes over 25 seconds, onboarding falls back to the built-in occupation blueprints, says so, and offers "Try AI again".
+Onboarding asks for the monthly budget, occupation and, optionally, a few facts ("Pays rent", "Supports family"…) plus free text.
 
-Code: `src/lib/gemini.ts` (prompt, schema, clean-up), `src/app/api/plan/route.ts` (validation, CORS), `src/lib/ai.ts` (client + fallback).
+- **Planner:** the API asks Grok for 3–7 wallets with percentages, sub-wallets and a reason for each. The client turns the percentages into amounts that sum exactly to the budget.
+- **Coach:** the RF coach (`/app/coach`) sends a compact summary of the active account (score, wallets, goals, spending by category) and gets a reply from Grok.
+- **Fallbacks:** if the API or Grok is unavailable, the built-in occupation blueprints and the offline coach answer instead, so nothing dead-ends. Daily limits depend on the plan.
+
+Code: `src/lib/ai.ts` (planner + fallback), `src/lib/coach.ts` (offline coach + snapshot). Prompts and schemas live in `backend/src/services`.
 
 ## Android app (Capacitor)
 
-The same code ships as an Android app. `npm run build:mobile` makes a static export in `out/`. That build turns off Cache Components and leaves out `route.ts` files, since static exports can't run them. Capacitor wraps the export, and the app calls your deployed web server for `/api/plan`.
+The same code ships as an Android app. `npm run build:mobile` makes a static export in `out/`. That build turns off Cache Components and leaves out `route.ts` files, since static exports can't run them. Capacitor wraps the export. The app calls the RAYFOLIO API at `NEXT_PUBLIC_API_BASE` (use your deployed https API).
 
 Requirements: **Node 24+** for the Capacitor CLI, JDK 21, and the Android SDK (Android Studio installs it).
 
 ```bash
-NEXT_PUBLIC_API_BASE=https://your-deployment.example npm run cap:sync
+NEXT_PUBLIC_API_BASE=https://api.your-domain.example npm run cap:sync
 npm run cap:open       # opens Android Studio; run on a device or emulator
 npm run android:apk    # or build a debug APK from the command line
 ```
@@ -82,7 +99,7 @@ Native code: `android/app/src/main/java/com/rayfolio/app/detect/`. JS bridge: `s
 | --- | --- |
 | `/` | Marketing site: hero, manifesto, 4-step method, feature bento, score explainer, plans, FAQ |
 | `/signup`, `/signin` | Account (stage 1 of 6) |
-| `/onboarding` | Gemini allocation from budget + occupation (+ optional context) → plan review → validation → plan setup |
+| `/onboarding` | AI (Grok) allocation from budget + occupation (+ optional context) → plan review → validation → plan setup |
 | `/app` | Dashboard: balance, discipline score, next step, wallets, spending, activity |
 | `/app/wallets` | Fund, spend, move, edit wallets & sub-wallets, "Fund to plan" |
 | `/app/transactions` | Filterable ledger with statuses, CSV export |
@@ -90,9 +107,9 @@ Native code: `android/app/src/main/java/com/rayfolio/app/detect/`. JS bridge: `s
 | `/app/income` | Inflow consistency & sources |
 | `/app/exchange` | Zero-fee inter-account exchange + 8-currency calculator |
 | `/app/insights` | Discipline Score pillars, proactive guidance, anti-gaming rules |
-| `/app/coach` | Offline behavioural coach (RF) |
-| `/app/settings` | Profile, accounts, transaction detection, subscription tiers, reset |
-| `POST /api/plan` | Gemini wallet planner (server only) |
+| `/app/coach` | RF coach: Grok, with an offline fallback |
+| `/app/settings` | Profile, accounts, transaction detection, Paystack subscription, password, sign out, delete account |
+| `/billing` | Paystack return page: confirms the payment |
 | `/new-account` | Add another account (any currency) / recalibrate with AI |
 
 Rules from the original spec that are kept:
@@ -113,16 +130,20 @@ src/
     app/               Shell (sidebar, top bar, phone tab bar), Actions (money sheets), Detection, bits
     Onboarding.tsx     the AI allocation flow
     AuthShell.tsx      split-screen auth layout
-    NativeEntry.tsx    in the Android app, skips the marketing page
+    AppEntry.tsx       the Android app's start screen (no marketing page)
+    NativeShell.tsx    splash, back button, native-only behaviour
     ui.tsx             design-system primitives (IconTile, ScoreRing, Card, Modal…)
   lib/
     store.tsx          state + actions, persisted to localStorage
+    api.ts             client for the RAYFOLIO API (../backend)
+    sync.ts            cloud sync of accounts between devices
+    billing.ts         Paystack checkout
     allocation.ts      occupation blueprints, plan generation & validation
-    ai.ts, gemini.ts   Gemini planner (client with fallback / server)
+    ai.ts              AI planner client with offline fallback
     detect.ts          bank-alert parser (+ detect.test.ts)
     native/detector.ts bridge to the Android TransactionDetector plugin
     score.ts           Financial Discipline Score pillars
-    coach.ts           offline guidance engine
+    coach.ts           offline coach + the snapshot sent to Grok
     currency.ts, plans.ts, types.ts
 android/               Capacitor Android project (detect/ holds the notification listener + plugin)
 ```

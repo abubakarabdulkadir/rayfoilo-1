@@ -6,7 +6,7 @@ name: Web & Android
 #   attached to a GitHub Release.
 #
 # Optional repository settings:
-#   Variables:  API_BASE                  deployed web app the APK calls for /api/plan (AI onboarding)
+#   Variables:  API_BASE                  the deployed RAYFOLIO API (https) the APK talks to
 #   Secrets:    ANDROID_KEYSTORE_BASE64   base64 of your upload keystore (.jks)
 #               ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 
