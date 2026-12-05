@@ -49,6 +49,13 @@ jobs:
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing secret:SUPABASE_ACCESS_TOKEN"
           [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing secret:SUPABASE_DB_PASSWORD"
           [ -n "$PROJECT_REF" ] || missing="$missing variable:SUPABASE_PROJECT_REF"
+          # Accept the full project URL too: keep just the 20-letter ref. Drop a trailing slash from SITE_URL.
+          ref=$(printf '%s' "$PROJECT_REF" | sed -E 's#^https?://##; s#\.supabase\.(co|com|in).*$##; s#/.*$##' | tr -d '[:space:]')
+          echo "REF=$ref" >> "$GITHUB_ENV"
+          echo "SITE=${SITE_URL%/}" >> "$GITHUB_ENV"
+          if [ -n "$PROJECT_REF" ] && ! printf '%s' "$ref" | grep -qE '^[a-z]{20}$'; then
+            echo "::error::SUPABASE_PROJECT_REF should be the 20-letter project ref (the <ref> in https://<ref>.supabase.co)"; exit 1
+          fi
           if [ -n "$missing" ]; then
             echo "::warning::Not deploying. Missing repository settings:$missing"
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -65,7 +72,7 @@ jobs:
 
       - name: Link project
         if: steps.cfg.outputs.ready == 'true'
-        run: supabase link --project-ref "$PROJECT_REF" --yes
+        run: supabase link --project-ref "$REF" --yes
 
       - name: Apply migrations
         if: steps.cfg.outputs.ready == 'true'
@@ -80,20 +87,20 @@ jobs:
           f=$(mktemp)
           [ -n "$XAI_API_KEY" ] && echo "XAI_API_KEY=$XAI_API_KEY" >> "$f"
           [ -n "$PAYSTACK_SECRET_KEY" ] && echo "PAYSTACK_SECRET_KEY=$PAYSTACK_SECRET_KEY" >> "$f"
-          [ -n "$SITE_URL" ] && echo "APP_URL=$SITE_URL" >> "$f"
+          [ -n "$SITE" ] && echo "APP_URL=$SITE" >> "$f"
           if [ -s "$f" ]; then supabase secrets set --env-file "$f" --yes; else echo "No function secrets to set."; fi
           rm -f "$f"
 
       - name: Deploy the api Edge Function
         if: steps.cfg.outputs.ready == 'true'
-        run: supabase functions deploy api --project-ref "$PROJECT_REF" --use-api --yes
+        run: supabase functions deploy api --project-ref "$REF" --use-api --yes
 
       - name: Auth URLs (Site URL + redirects)
-        if: steps.cfg.outputs.ready == 'true' && env.SITE_URL != ''
+        if: steps.cfg.outputs.ready == 'true' && env.SITE != ''
         run: |
-          site="${SITE_URL%/}"
+          site="$SITE"
           body=$(jq -n --arg s "$site" '{site_url: $s, uri_allow_list: ([$s + "/signin", $s + "/reset-password"] | join(",")), mailer_autoconfirm: false, password_min_length: 8}')
-          curl -fsS -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+          curl -fsS -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
             -d "$body" -o /dev/null
           echo "Auth Site URL set to $site"
@@ -104,13 +111,13 @@ jobs:
           {
             echo "### Supabase backend deployed"
             echo ""
-            echo "- API: https://$PROJECT_REF.supabase.co/functions/v1/api/health"
+            echo "- API: https://$REF.supabase.co/functions/v1/api/health"
             echo "- **Paystack webhook URL** (set it in Paystack → Settings → API Keys & Webhooks):"
-            echo "  \`https://$PROJECT_REF.supabase.co/functions/v1/api/v1/billing/webhook\`"
-            key=$(curl -fsS "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            echo "  \`https://$REF.supabase.co/functions/v1/api/v1/billing/webhook\`"
+            key=$(curl -fsS "https://api.supabase.com/v1/projects/$REF/api-keys" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
               | jq -r '[.[] | select(.type == "publishable")][0].api_key // ([.[] | select(.name == "anon")][0].api_key) // empty' || true)
             echo "- Add these repository **variables** for the website and APK builds:"
-            echo "  - \`SUPABASE_URL\` = \`https://$PROJECT_REF.supabase.co\`"
+            echo "  - \`SUPABASE_URL\` = \`https://$REF.supabase.co\`"
             echo "  - \`SUPABASE_PUBLISHABLE_KEY\` = \`${key:-see Project Settings → API Keys}\` (public by design)"
           } >> "$GITHUB_STEP_SUMMARY"
-          curl -fsS "https://$PROJECT_REF.supabase.co/functions/v1/api/health" && echo
+          curl -fsS "https://$REF.supabase.co/functions/v1/api/health" && echo
